@@ -1,0 +1,37 @@
+rows read                                                                16039
+rows with a valid timestamp                                              16039
+rows with a non-empty title after boilerplate removal                    16039
+after dropping same ticker+title+day duplicates (removed 0)              16039
+after dropping same ticker+article_id duplicates (removed 0)             16039
+rows flagged as market digest (kept, but not company news)                 357
+articles filed under 2+ tickers (kept, flagged n_tickers)                 1087
+rows with an event date inside the price calendar (dropped 0)            16039
+rows whose event date differs from the publication date                   4789
+
+unique texts to score (company news): 15226
+ticker-days with company news (treated events): 13848
+tickers: 105
+
+company news per year:
+event_date
+2020    2218
+2021    2383
+2022    2749
+2023    2140
+2024    2309
+2025    2367
+2026    1516
+
+company news per topic:
+topic
+other               5621
+earnings            4111
+stake               1977
+capital_increase    1618
+agm                  717
+financing            625
+dividend             595
+board                418
+
+articles per ticker (company news): {'count': 105.0, 'mean': 149.4, 'std': 68.7, 'min': 37.0, '25%': 100.0, '50%': 135.0, '75%': 178.0, 'max': 401.0}
+rule: cutoff 14:30, unknown time -> after_close, calendar days 1844

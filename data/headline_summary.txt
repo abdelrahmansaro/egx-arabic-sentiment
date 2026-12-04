@@ -1,0 +1,38 @@
+raw rows in mubasher_list_pages.csv: 26040
+dropped sidebar in mubasher_list_pages.csv: 5838
+raw rows in mubasher_list_pages_recent.csv: 0
+dropped sidebar in mubasher_list_pages_recent.csv: 0
+recovered dates from the full-text files: 984
+  of which date only (no time of day): 0
+dropped: no_card_text: 86
+dropped: no_date_before_title: 3
+dropped: outside 2020-01-01 .. today: 4068
+dropped: same ticker+title+day: 6
+
+KEPT rows: 16039 | unique articles: 15359 | tickers: 105
+with full text available: 2657
+
+Per year:
+dt
+2020    2288
+2021    2436
+2022    2779
+2023    2152
+2024    2429
+2025    2415
+2026    1540
+
+Per ticker (describe):
+count    105.0
+mean     152.8
+std       70.4
+min       40.0
+25%      102.0
+50%      137.0
+75%      181.0
+max      408.0
+
+Tickers with fewer than 40 headlines:
+
+
+Median lead length (characters): 99
