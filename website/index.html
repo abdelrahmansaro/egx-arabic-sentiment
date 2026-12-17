@@ -5,6 +5,7 @@
 <meta name="description" content="Does Language Matter? Arabic vs. translation-based sentiment and stock returns on the Egyptian Exchange. Bachelor thesis by Abdelrahman Saro, GIU Berlin.">
 <meta property="og:title" content="EGX Sentiment Lab"><meta property="og:description" content="Does language matter? Arabic vs. translation-based sentiment and EGX stock returns.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233d8bff'/%3E%3Cpath d='M7 22l6-8 5 4 7-10' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://api.anthropic.com; form-action 'none'; base-uri 'none'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -85,7 +86,7 @@ h3{font:600 14px var(--head);margin:0 0 8px;color:var(--fg)}
 .seg button.on{background:var(--panel2);color:var(--fg);box-shadow:inset 0 -2px 0 var(--acc)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .sp{flex:1}
-input[type=text],textarea,select{background:var(--bg2);border:1px solid var(--line2);border-radius:9px;color:var(--fg);padding:8px 10px;font:inherit;min-width:0}
+input[type=text],input[type=password],textarea,select{background:var(--bg2);border:1px solid var(--line2);border-radius:9px;color:var(--fg);padding:8px 10px;font:inherit;min-width:0}
 textarea{width:100%;resize:vertical}
 input:focus,textarea:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(61,139,255,.18)}
 .chart{width:100%;overflow-x:auto}
@@ -172,7 +173,7 @@ td.n{text-align:right;font-family:var(--mono)}
 .pnode p{margin:6px 0 0;color:var(--mute);font-size:13px}
 .pnode .io{margin-top:8px;font:10.5px var(--mono);color:var(--dim)}
 .warnbox{border:1px solid rgba(255,193,77,.3);background:rgba(255,193,77,.06);border-radius:10px;padding:10px 12px;font-size:12.5px;color:#f3dca8}
-@media (max-width:1100px){.council{grid-template-columns:1fr}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1100px){.council{grid-template-columns:minmax(0,1fr)}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:860px){
   .app{grid-template-columns:1fr}
   .rail{position:sticky;height:auto;flex-direction:row;align-items:center;gap:6px;padding:8px max(12px,env(safe-area-inset-left,0px));z-index:30;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
@@ -269,8 +270,11 @@ body.film main{padding-bottom:210px}
       <div class="sec">Data</div>
       <a href="#news" data-v="news">☰ News terminal<span class="k">5</span></a>
       <a href="#pipeline" data-v="pipeline">⛓ Pipeline<span class="k">6</span></a>
+      <div class="sec">Agents</div>
+      <a href="#live" data-v="live">⚡ Live route duel<span class="k">7</span></a>
+      <a href="#council" data-v="council">✦ Research council<span class="k">8</span></a>
     </nav>
-    <div class="stream" id="stream"></div><div class="rail-foot"><div><span class="dot" id="dataDot"></span><span id="dataState">data: loading…</span></div></div>
+    <div class="stream" id="stream"></div><div class="rail-foot"><div><span class="dot" id="aiDot"></span><span id="aiState">AI: checking…</span></div><div style="margin-top:6px"><span class="dot" id="dataDot"></span><span id="dataState">data: loading…</span></div></div>
   </aside>
   <main>
     <div class="top"><div class="tape"><div class="tape-in" id="tape"></div></div><button class="kbtn" id="filmBtn" style="color:#fff;background:linear-gradient(180deg,#3d8bff,#2565e0);border-color:#4b94ff">▶ Play film</button><button class="kbtn" id="tourBtn" style="color:var(--acc2)">Present</button><button class="kbtn" id="palBtn">⌘K  Command</button></div>
@@ -279,7 +283,7 @@ body.film main{padding-bottom:210px}
     <section class="view" id="v-overview">
       <div class="eyebrow">Bachelor thesis · GIU Berlin · Supervisor Prof. Dr. Martin Walther</div>
       <h1>Does Language Matter?</h1>
-      <p class="lede">Arabic company news on the Egyptian Exchange, read two ways: natively by an Arabic model (route A) or through machine translation and FinBERT (route B). This lab puts the real results, a headline sample and the pipeline behind them in one place.</p>
+      <p class="lede">Arabic company news on the Egyptian Exchange, read two ways: natively by an Arabic model (route A) or through machine translation and FinBERT (route B). This lab puts the real results, a headline sample and a team of AI research agents in one place.</p>
       <div class="grid g4" id="kpis"></div>
       <h2 style="margin-top:26px">The three gates</h2>
       <div class="gates" id="gates"></div>
@@ -339,7 +343,7 @@ body.film main{padding-bottom:210px}
             <div class="route B"><div class="step">Route B · translated</div><div class="mono" style="font-size:12px">Arabic → Helsinki-NLP/opus-mt-ar-en → ProsusAI/finbert</div></div>
             <div class="route" style="border-top:3px solid var(--m)"><div class="step">Route M · mix</div><div class="mono" style="font-size:12px">mean of the standardised A and B scores</div></div>
           </div>
-          <p class="note">Score = P(positive) − P(negative).</p>
+          <p class="note">Score = P(positive) − P(negative). Try both routes on any headline in <a href="#live">Live route duel</a>, run by Claude as a stand-in for the two models.</p>
         </div>
       </div>
       <div class="card" style="margin-top:14px"><h3>The tension in one sentence</h3><p style="color:var(--mute);margin:0" id="rq2txt"></p></div>
@@ -374,6 +378,10 @@ body.film main{padding-bottom:210px}
           <div class="card"><h3>2 · Trade cheaper</h3><p class="note" style="margin:0">At the first realistic entry (close of day 0) the best route earns about 0.11% gross. That only covers a round-trip cost of about 0.1%, far below what a retail investor pays on the EGX.</p></div>
           <div class="card"><h3>3 · Don't chase</h3><p class="note" style="margin:0">After day 0 the move reverses. Buying because of the headline means buying late, after the price has already moved, and you hold through the reversal.</p></div>
         </div>
+        <div class="grid g2" style="margin-top:14px">
+          <div class="card" style="border-top:3px solid var(--bad)"><h3>4 · The money is in what you avoid</h3><p class="note" style="margin:0">Buying a stock at the close of the news day and holding it for a month loses on average <b style="color:var(--fg)">1.1 pp</b> against the same stock on normal days. Even after positive news it loses <b style="color:var(--fg)">0.7 pp</b>, after negative news <b style="color:var(--fg)">0.9–1.3 pp</b>. For a retail investor, not chasing the headline saves more than any signal earns.</p></div>
+          <div class="card" style="border-top:3px solid var(--warn)"><h3>5 · Tone after the news: real, but too small</h3><p class="note" style="margin:0">From day 1 to day 21, positive news does better than negative news by about <b style="color:var(--fg)">0.2 pp</b> (route B). The tone carries information after publication, but a long-positive, short-negative trade on it would need costs far below the EGX's 0.6% and short selling, which is restricted.</p></div>
+        </div>
         <p class="note">Gross returns from the thesis entry-delay test (long-short, |z| ≥ 0.5, 2-day and 5-day holds). Long-short is not executable on the EGX because short selling is restricted. Research illustration, not investment advice.</p>
       </div>
     </section>
@@ -382,7 +390,7 @@ body.film main{padding-bottom:210px}
     <section class="view" id="v-news">
       <div class="eyebrow">Data · Mubasher, Jan 2020 to Oct 2026</div>
       <h1>News terminal</h1>
-      <p class="lede">Counts and chart cover all 16,039 cleaned headlines, tagged with the thesis topic rules. The list below shows the 300-headline sample drawn for hand labelling; the full text dataset is not published.</p>
+      <p class="lede">Counts and chart cover all 16,039 cleaned headlines, tagged with the thesis topic rules. The list below shows the 300-headline sample drawn for hand labelling; the full text dataset is not published. Send any headline to the route duel or the research council.</p>
       <div class="card">
         <div class="row"><input type="text" id="q" placeholder="Search the 300-headline sample…" style="flex:1;min-width:180px"><select id="tkSel"><option value="">All tickers</option></select><select id="yrSel"><option value="">All years</option></select><span class="pill" id="hlCount">loading</span></div>
         <div class="chips" id="topicChips" style="margin-top:10px"></div>
@@ -399,6 +407,56 @@ body.film main{padding-bottom:210px}
       <div class="pipe" id="pipe"></div>
     </section>
 
+    <!-- LIVE -->
+    <section class="view" id="v-live">
+      <div class="eyebrow">Agents · live experiment</div>
+      <h1>Live route duel</h1>
+      <p class="lede">The thesis question in miniature. One agent reads the Arabic headline natively. A second agent translates it, and a third scores the English only, never seeing the Arabic. Run a batch and the lab computes agreement and Cohen’s κ live.</p>
+      <div class="card keybox" style="margin-bottom:12px">
+        <div class="row"><h3 style="margin:0">Connect Claude</h3><span class="sp"></span><span class="pill keystat">not connected</span></div>
+        <div class="row keyform" style="margin-top:8px"><input type="password" class="keyin" placeholder="Claude API key (sk-ant-…)" aria-label="Claude API key" autocomplete="off" spellcheck="false" style="flex:1;min-width:180px"><button class="btn pri keygo">Connect</button></div>
+        <div class="note keynote" style="margin-top:8px">The agents run on your own Claude API key, and usage is billed to it. The key stays in this tab, goes only to api.anthropic.com and is gone when you reload.</div>
+      </div>
+      <div class="warnbox" style="margin-bottom:12px">Claude stands in for the thesis models here (CAMeLBERT and opus-mt + FinBERT). This shows the mechanism; the thesis numbers come from the real models.</div>
+      <div class="card">
+        <textarea id="liveTxt" rows="2" class="ar" placeholder="الصق عنواناً عربياً هنا…"></textarea>
+        <div class="row" style="margin-top:8px"><button class="btn pri" id="liveGo">Run both routes</button><button class="btn" id="liveRand">Random real headline</button><span class="sp"></span><select id="batchN"><option>6</option><option selected>10</option><option>20</option></select><button class="btn" id="batchGo">Run batch</button></div>
+      </div>
+      <div class="duel" style="margin-top:14px">
+        <div class="route A" id="rA"><div class="step">Route A · native Arabic reader</div><div class="lab" id="aLab">—</div><div id="aProb"></div><div class="step">Why</div><div class="ar" id="aWhy" style="color:var(--mute)">—</div></div>
+        <div class="vs" id="vs">VS</div>
+        <div class="route B" id="rB"><div class="step">Route B · step 1, translator</div><div class="en" id="bEn">—</div><div class="step">Step 2 · English-only scorer</div><div class="lab" id="bLab">—</div><div id="bProb"></div><div class="step">Why</div><div id="bWhy" style="color:var(--mute)">—</div></div>
+      </div>
+      <div class="card" style="margin-top:14px" id="batchCard" hidden>
+        <div class="row"><h3 style="margin:0">Batch results</h3><span class="sp"></span><span class="pill" id="batchStat"></span><button class="btn sm" id="saveCsv" hidden>Save CSV</button></div>
+        <div class="grid g2" style="margin-top:10px"><div class="chart" id="scatter"></div><div class="grid g2" id="batchKpi" style="align-content:start"></div></div>
+        <div class="tw" style="margin-top:10px"><table id="batchTab"></table></div>
+      </div>
+    </section>
+
+    <!-- COUNCIL -->
+    <section class="view" id="v-council">
+      <div class="eyebrow">Agents · multi-agent analysis</div>
+      <h1>Research council</h1>
+      <p class="lede">Ask anything about the thesis. A data analyst queries the real results, headline counts and the 300-headline sample through tools, a referee attacks the evidence, and an advisor writes the final answer.</p>
+      <div class="card keybox" style="margin-bottom:12px">
+        <div class="row"><h3 style="margin:0">Connect Claude</h3><span class="sp"></span><span class="pill keystat">not connected</span></div>
+        <div class="row keyform" style="margin-top:8px"><input type="password" class="keyin" placeholder="Claude API key (sk-ant-…)" aria-label="Claude API key" autocomplete="off" spellcheck="false" style="flex:1;min-width:180px"><button class="btn pri keygo">Connect</button></div>
+        <div class="note keynote" style="margin-top:8px">The agents run on your own Claude API key, and usage is billed to it. The key stays in this tab, goes only to api.anthropic.com and is gone when you reload.</div>
+      </div>
+      <div class="council">
+        <div>
+          <div class="card">
+            <textarea id="cq" rows="3" placeholder="e.g. Is the news-day effect real or is it attention?"></textarea>
+            <div class="presets" id="presets"></div>
+            <div class="row"><button class="btn pri" id="cGo">Convene council</button><button class="btn" id="cStop" disabled>Stop</button><span class="sp"></span><span class="pill" id="cCalls">0 tool calls</span></div>
+          </div>
+          <div class="card graph" style="margin-top:14px"><div id="graph"></div></div>
+          <div class="card" style="margin-top:14px"><h3>Tool trace</h3><div class="log" id="clog"><span style="color:var(--dim)">Tool calls appear here as the agents query the data.</span></div></div>
+        </div>
+        <div id="agents"></div>
+      </div>
+    </section>
     <p class="note" style="margin-top:34px;border-top:1px solid var(--line);padding-top:14px">Abdelrahman Saro · Bachelor thesis, German International University Berlin · Work in progress, results preliminary · <a href="https://github.com/abdelrahmansaro/egx-arabic-sentiment">Code on GitHub</a></p>
   </main>
 </div>
@@ -411,7 +469,7 @@ body.film main{padding-bottom:210px}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pct=(x,d=2)=>(x*100).toFixed(d)+"%", sgn=(x,d=2)=>(x>=0?"+":"−")+Math.abs(x).toFixed(d);
-let D=null, H=null, AGG=null;
+let D=null, H=null, AGG=null, AI=null;
 const TOPIC_NAMES={earnings:"Earnings",capital_increase:"Capital increase",dividend:"Dividend",agm:"General meeting",board:"Board",stake:"Stake / M&A",financing:"Financing",price_commentary:"Price commentary",other:"Other"};
 
 /* ---------- tooltip ---------- */
@@ -419,7 +477,7 @@ const tip=$("#tip");
 document.addEventListener("pointermove",e=>{const t=e.target.closest("[data-tip]");if(!t){tip.hidden=true;return}tip.textContent=t.dataset.tip;tip.hidden=false;const x=Math.min(e.clientX+14,innerWidth-270);tip.style.left=x+"px";tip.style.top=(e.clientY+14)+"px"});
 
 /* ---------- router ---------- */
-const VIEWS=["overview","events","rq2","strategy","news","pipeline"];
+const VIEWS=["overview","events","rq2","strategy","news","pipeline","live","council"];
 function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v="overview";$$(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));$$("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));if(v==="news")ensureHeadlines().then(renderNews);window.scrollTo({top:0});if(D)replay(v);}
 addEventListener("hashchange",route);
 document.addEventListener("keydown",e=>{
@@ -597,6 +655,11 @@ function initNewsControls(){
   const yrs=[...new Set(AGG.map(h=>h.dt.slice(0,4)))].sort();$("#yrSel").innerHTML+=yrs.map(t=>`<option>${esc(t)}</option>`).join("");
   let to;$("#q").oninput=e=>{clearTimeout(to);to=setTimeout(()=>{nf.q=e.target.value.trim();nShown=150;renderNews()},180)};
   $("#tkSel").onchange=e=>{nf.tk=e.target.value;nShown=150;renderNews()};$("#yrSel").onchange=e=>{nf.yr=e.target.value;nShown=150;renderNews()};
+  $("#hlList").addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b)return;const h=filtered[+b.dataset.i];
+    if(b.dataset.act==="duel"){$("#liveTxt").value=h.t;location.hash="live";runDuel()}
+    else{$("#cq").value=`Headline (${h.tk}, ${h.dt}, topic ${h.tp}): «${h.t}». What would my thesis evidence say about how EGX reacts to news like this, and is it positive or negative?`;location.hash="council"}
+    if(b.dataset.act==="more"){}
+  });
   $("#hlList").addEventListener("scroll",e=>{const el=e.target;if(el.scrollTop+el.clientHeight>el.scrollHeight-200&&nShown<filtered.length){nShown+=150;renderList()}});
 }
 function renderNews(){
@@ -617,11 +680,156 @@ function renderNews(){
   renderList();
 }
 function renderList(){
-  $("#hlList").innerHTML=filtered.slice(0,nShown).map((h,i)=>`<div class="hrow"><div class="meta"><span class="tk">${esc(h.tk)}</span><span>${esc(h.dt)}</span><span class="tp">${esc(TOPIC_NAMES[h.tp]||h.tp)}</span></div><div style="min-width:0"><div class="t">${esc(h.t)}</div>${h.ld?`<div class="ld">${esc(h.ld)}…</div>`:""}</div></div>`).join("")||`<div class="note">No headline in the sample matches.</div>`;
+  $("#hlList").innerHTML=filtered.slice(0,nShown).map((h,i)=>`<div class="hrow"><div class="meta"><span class="tk">${esc(h.tk)}</span><span>${esc(h.dt)}</span><span class="tp">${esc(TOPIC_NAMES[h.tp]||h.tp)}</span></div><div style="min-width:0"><div class="t">${esc(h.t)}</div>${h.ld?`<div class="ld">${esc(h.ld)}…</div>`:""}</div><div class="acts"><button class="btn sm" data-act="duel" data-i="${i}">⚡ Duel A vs B</button><button class="btn sm" data-act="ask" data-i="${i}">✦ Ask council</button></div></div>`).join("")||`<div class="note">No headline in the sample matches.</div>`;
 }
+
+/* ---------- AI plumbing ---------- */
+/* Claude API, called directly from the visitor's browser with the visitor's own key (kept in memory only) */
+const MODELS={quick:"claude-haiku-5-5",default:"claude-sonnet-5-5",complex:"claude-sonnet-5-5"},PRICE={"claude-haiku-5-5":[.1,.5],"claude-sonnet-5-5":[2,10]};
+let spent=0;
+async function callClaude(key,path,body,signal){
+  let r;try{r=await fetch("https://api.anthropic.com/v1/"+path,{method:"POST",signal,headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify(body)})}
+  catch(e){if(e.name==="AbortError")throw e;throw new Error("could not reach Claude, check the internet connection")}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(j.error?.message||"HTTP "+r.status);e.status=r.status;throw e}
+  return j}
+function makeAI(key){
+  const ai=async(prompt,o={})=>{
+    const model=MODELS[o.modelTier]||MODELS.default,tools=o.tools||[],messages=[{role:"user",content:prompt}];
+    for(let round=0;round<12;round++){
+      const body={model,max_tokens:16000,messages,output_config:{effort:model===MODELS.quick?"low":"medium"}};
+      if(tools.length)body.tools=tools.map(t=>({name:t.name,description:t.description,input_schema:t.inputSchema}));
+      const j=await callClaude(key,"messages",body,o.signal);
+      const p=PRICE[model];spent+=((j.usage?.input_tokens||0)*p[0]+(j.usage?.output_tokens||0)*p[1])/1e6;keyStat();
+      const text=(j.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("");
+      if(j.stop_reason==="tool_use"){
+        messages.push({role:"assistant",content:j.content});const results=[];
+        for(const b of j.content.filter(b=>b.type==="tool_use")){
+          try{const t=tools.find(t=>t.name===b.name);if(!t)throw new Error("unknown tool");results.push({type:"tool_result",tool_use_id:b.id,content:JSON.stringify(await t.execute(b.input))})}
+          catch(e){results.push({type:"tool_result",tool_use_id:b.id,is_error:true,content:String(e.message||e)})}}
+        messages.push({role:"user",content:results});continue}
+      if(!text)throw new Error("Claude returned no text ("+j.stop_reason+")");
+      return{text}}
+    throw new Error("too many tool rounds")};
+  ai.json=async(p,o)=>{const{text}=await ai(p,o);const a=text.indexOf("{"),b=text.lastIndexOf("}");if(a<0||b<a)throw new Error("Claude did not return JSON");return JSON.parse(text.slice(a,b+1))};
+  return ai}
+function keyStat(){$$(".keystat").forEach(e=>{e.textContent=AI?`connected · ≈ $${spent.toFixed(3)} used`:"not connected";e.classList.toggle("good",!!AI)})}
+function initAI(){
+  const on=!!AI;$("#aiDot").classList.toggle("on",on);$("#aiState").textContent=on?"AI agents: online":"AI agents: connect a key";
+  ["#liveGo","#batchGo","#cGo"].forEach(s=>{$(s).disabled=!on});$$(".keyform").forEach(e=>e.hidden=on);keyStat()}
+$$(".keybox").forEach(box=>{const inp=box.querySelector(".keyin"),go=box.querySelector(".keygo"),note=box.querySelector(".keynote"),base=note.textContent;
+  const connect=async()=>{const k=inp.value.trim();if(!k)return;go.disabled=true;go.textContent="Checking…";
+    try{await callClaude(k,"messages/count_tokens",{model:MODELS.quick,messages:[{role:"user",content:"hi"}]});AI=makeAI(k);$$(".keyin").forEach(i=>i.value="");note.textContent=base;note.style.color="";initAI()}
+    catch(e){note.textContent=aiErr(e);note.style.color="var(--bad)"}
+    go.disabled=false;go.textContent="Connect"};
+  go.onclick=connect;inp.onkeydown=e=>{if(e.key==="Enter")connect()}});
+function aiErr(e){if(e?.name==="AbortError")return"Stopped.";if(e?.status===401)return"This API key was not accepted. Check it and try again.";if(e?.status===429)return"Rate limited, wait a moment and try again.";if(e?.status===529)return"Claude is overloaded, try again in a moment.";return"Agent error: "+(e?.message||e)}
+const setBusy=b=>{$("#aiDot").className="dot "+(b?"busy":(AI?"on":""))};
+
+/* ---------- live duel ---------- */
+const PROMPT_A=t=>`You are ROUTE A of a thesis experiment: a native Arabic financial-news reader for the Egyptian Exchange. Read the Arabic headline below in Arabic. Do NOT translate it. Judge the likely price impact for the company's shareholders.
+Return only JSON: {"pos":number,"neg":number,"neu":number,"label":"positive"|"negative"|"neutral","why_ar":"<= 14 Arabic words naming the cue"}. pos+neg+neu = 1.
+Headline: ${t}`;
+const PROMPT_T=t=>`Translate this Arabic financial headline into English like a literal machine translation system. Output only the English sentence, nothing else.
+${t}`;
+const PROMPT_B=en=>`You are ROUTE B of a thesis experiment: an English financial sentiment classifier in the style of FinBERT. You only see English text. Judge the likely price impact for the company's shareholders.
+Return only JSON: {"pos":number,"neg":number,"neu":number,"label":"positive"|"negative"|"neutral","why":"<= 14 English words naming the cue"}.
+Text: ${en}`;
+function norm3(o){let p=+o.pos||0,n=+o.neg||0,u=+o.neu||0;const s=p+n+u||1;return{pos:p/s,neg:n/s,neu:u/s,label:(o.label||"").toLowerCase()}}
+function probHTML(o){const c={pos:"#34d399",neu:"#8396b8",neg:"#ff6b7a"};return["pos","neu","neg"].map(k=>`<div class="prob"><span>${k}</span><div class="tr"><i style="width:${(o[k]*100).toFixed(0)}%;background:${c[k]}"></i></div><span style="text-align:right">${(o[k]*100).toFixed(0)}%</span></div>`).join("")}
+const labCol=l=>l==="positive"?"var(--good)":l==="negative"?"var(--bad)":"var(--mute)";
+async function scoreBoth(t,ui){
+  const pa=AI.json(PROMPT_A(t),{modelTier:"quick"}).then(norm3a=>{const a=norm3(norm3a);a.why=norm3a.why_ar||"";if(ui){$("#aLab").textContent=a.label;$("#aLab").style.color=labCol(a.label);$("#aProb").innerHTML=probHTML(a);$("#aWhy").textContent=a.why}return a});
+  const pb=(async()=>{const tr=await AI(PROMPT_T(t),{modelTier:"quick"});const en=tr.text.trim().replace(/^"|"$/g,"");if(ui)$("#bEn").textContent=en;const raw=await AI.json(PROMPT_B(en),{modelTier:"quick"});const b=norm3(raw);b.why=raw.why||"";b.en=en;if(ui){$("#bLab").textContent=b.label;$("#bLab").style.color=labCol(b.label);$("#bProb").innerHTML=probHTML(b);$("#bWhy").textContent=b.why}return b})();
+  const [a,b]=await Promise.all([pa,pb]);return{a,b};
+}
+async function runDuel(){
+  if(!AI)return;const t=$("#liveTxt").value.trim();if(!t)return;
+  ["#aLab","#bLab"].forEach(s=>{$(s).textContent="reading…";$(s).style.color="var(--dim)"});$("#bEn").textContent="translating…";$("#aProb").innerHTML=$("#bProb").innerHTML="";$("#aWhy").textContent=$("#bWhy").textContent="";$("#vs").textContent="VS";
+  $("#rA").classList.add("hl");setBusy(true);
+  try{const {a,b}=await scoreBoth(t,true);const agree=a.label===b.label;$("#vs").innerHTML=agree?`<span style="color:var(--good)">=</span>`:`<span style="color:var(--warn)">≠</span>`;}
+  catch(e){$("#aLab").textContent="error";$("#bWhy").textContent=aiErr(e)}finally{setBusy(false)}
+}
+$("#liveGo").onclick=runDuel;
+$("#liveRand").onclick=async()=>{await ensureHeadlines();const h=H[Math.floor(Math.random()*H.length)];$("#liveTxt").value=h.t};
+let batch=[],batchErr="";
+$("#batchGo").onclick=async()=>{
+  if(!AI)return;await ensureHeadlines();const N=+$("#batchN").value;batch=[];batchErr="";$("#batchCard").hidden=false;$("#batchGo").disabled=true;setBusy(true);
+  const picks=[];const seen=new Set();while(picks.length<N){const h=H[Math.floor(Math.random()*H.length)];if(!seen.has(h.t)&&h.tp!=="price_commentary"){seen.add(h.t);picks.push(h)}}
+  let i=0;const worker=async()=>{while(i<picks.length){const h=picks[i++];try{const {a,b}=await scoreBoth(h.t,false);batch.push({h,a,b})}catch(e){batchErr=aiErr(e);if([401,403,429].includes(e?.status))break}drawBatch(N)}};
+  await Promise.all([worker(),worker()]);setBusy(false);$("#batchGo").disabled=false;drawBatch(N);
+};
+function kappa(x,y){const L=["positive","neutral","negative"];const n=x.length;if(!n)return NaN;let po=0;const px={},py={};L.forEach(l=>{px[l]=0;py[l]=0});x.forEach((v,i)=>{if(v===y[i])po++;px[v]=(px[v]||0)+1;py[y[i]]=(py[y[i]]||0)+1});po/=n;let pe=0;L.forEach(l=>pe+=(px[l]/n)*(py[l]/n));return pe===1?1:(po-pe)/(1-pe)}
+function corr(a,b){const n=a.length;if(n<3)return NaN;const ma=a.reduce((s,v)=>s+v,0)/n,mb=b.reduce((s,v)=>s+v,0)/n;let sab=0,sa=0,sb=0;for(let i=0;i<n;i++){sab+=(a[i]-ma)*(b[i]-mb);sa+=(a[i]-ma)**2;sb+=(b[i]-mb)**2}return sab/Math.sqrt(sa*sb||1)}
+function drawBatch(N){
+  const n=batch.length;$("#batchStat").textContent=`${n}/${N} scored${batchErr?" · "+batchErr:""}`;
+  const sa=batch.map(r=>r.a.pos-r.a.neg),sb=batch.map(r=>r.b.pos-r.b.neg);
+  const agree=batch.filter(r=>r.a.label===r.b.label).length;
+  const k=kappa(batch.map(r=>r.a.label),batch.map(r=>r.b.label)),rho=corr(sa,sb);
+  $("#batchKpi").innerHTML=[[n?Math.round(agree/n*100)+"%":"–","label agreement"],[isNaN(k)?"–":k.toFixed(2),"Cohen’s κ, A vs B"],[isNaN(rho)?"–":rho.toFixed(2),"score correlation"],[n-agree,"disagreements"]].map(([v,l])=>`<div class="card kpi noanim"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+  const W=360,Hh=300,P=34,X=v=>P+(W-2*P)*(v+1)/2,Y=v=>P+(Hh-2*P)*(1-(v+1)/2);
+  let s=`<svg viewBox="0 0 ${W} ${Hh}" style="min-width:0;max-width:420px"><rect x="${P}" y="${P}" width="${W-2*P}" height="${Hh-2*P}" fill="none" stroke="#1a2a48"/><line x1="${X(-1)}" y1="${Y(-1)}" x2="${X(1)}" y2="${Y(1)}" stroke="#2b3f66" stroke-dasharray="4 4"/><line x1="${X(0)}" x2="${X(0)}" y1="${P}" y2="${Hh-P}" stroke="#1a2a48"/><line y1="${Y(0)}" y2="${Y(0)}" x1="${P}" x2="${W-P}" stroke="#1a2a48"/><text x="${W/2}" y="${Hh-8}" fill="#3d8bff" font-size="10" text-anchor="middle" font-family="JetBrains Mono">score A (native)</text><text x="10" y="${Hh/2}" fill="#b78cff" font-size="10" text-anchor="middle" font-family="JetBrains Mono" transform="rotate(-90 10 ${Hh/2})">score B (translated)</text>`;
+  batch.forEach((r,i)=>{s+=`<circle cx="${X(sa[i])}" cy="${Y(sb[i])}" r="6" fill="${r.a.label===r.b.label?"#3d8bff":"#ffc14d"}" fill-opacity=".8" stroke="#050a14" data-tip="${esc(r.h.tk)}: A ${sa[i].toFixed(2)} / B ${sb[i].toFixed(2)}"/>`});
+  $("#scatter").innerHTML=s+"</svg>";
+  $("#batchTab").innerHTML="<tr><th>Ticker</th><th>Headline</th><th>Machine translation</th><th>A</th><th>B</th></tr>"+batch.map(r=>`<tr><td class="mono">${esc(r.h.tk)}</td><td class="ar" style="font-size:13px">${esc(r.h.t)}</td><td style="font-size:12px;color:var(--mute)">${esc(r.b.en)}</td><td style="color:${labCol(r.a.label)}">${esc(r.a.label)}</td><td style="color:${labCol(r.b.label)}">${esc(r.b.label)}${r.a.label!==r.b.label?" ≠":""}</td></tr>`).join("");
+  $("#saveCsv").hidden=!n;
+}
+$("#saveCsv").onclick=async()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const csv="ticker,date,topic,headline,translation,A_label,A_score,B_label,B_score\n"+batch.map(r=>[r.h.tk,r.h.dt,r.h.tp,r.h.t,r.b.en,r.a.label,(r.a.pos-r.a.neg).toFixed(3),r.b.label,(r.b.pos-r.b.neg).toFixed(3)].map(q).join(",")).join("\n");
+  const u=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"}));const l=document.createElement("a");l.href=u;l.download="route_duel_batch.csv";l.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+
+/* ---------- council ---------- */
+const AGENTS=[
+  {id:"analyst",name:"Data Analyst",role:"queries the real results",col:"#3d8bff",ab:"DA"},
+  {id:"referee",name:"Referee",role:"attacks the evidence",col:"#ff6b7a",ab:"RF"},
+  {id:"advisor",name:"Thesis Advisor",role:"writes the answer",col:"#2fd8c0",ab:"TA"}];
+const PRESETS=["Is the news-day effect real, or is it just attention to stocks that already moved?","Which news topic moves EGX prices most, and is that robust?","What are the three hardest questions about RQ2, and how would you answer them?","Why is sentiment significant in-sample but useless out of sample?","What would make the strategy profitable, and is that realistic on EGX?","Find headlines about dividends for COMI and tell me what the data says about dividend news."];
+$("#presets").innerHTML=PRESETS.map(p=>`<span class="chip" data-p="${esc(p)}">${esc(p.length>58?p.slice(0,56)+"…":p)}</span>`).join("");
+$("#presets").onclick=e=>{const c=e.target.closest(".chip");if(c)$("#cq").value=c.dataset.p};
+$("#agents").innerHTML=AGENTS.map(a=>`<div class="agent" id="ag-${a.id}"><header><span class="av" style="background:${a.col}">${a.ab}</span><b>${a.name}</b><small>${a.role}</small><span class="sp"></span><small id="st-${a.id}">idle</small></header><div class="out empty" id="out-${a.id}">Waiting for a question.</div></div>`).join("");
+function drawGraph(state={}){
+  const N=[["data","Thesis data","results · headlines",30,90],["analyst","Data Analyst","tools",230,30],["referee","Referee","critique",230,150],["advisor","Advisor","synthesis",430,90]];
+  const E=[["data","analyst"],["analyst","referee"],["analyst","advisor"],["referee","advisor"],["data","referee"]];
+  const pos=Object.fromEntries(N.map(n=>[n[0],[n[3],n[4]]]));
+  let s=`<svg viewBox="0 0 580 210">`;
+  E.forEach(([a,b])=>{const [x1,y1]=pos[a],[x2,y2]=pos[b];const act=state.edge===a+">"+b;s+=`<path class="edge ${act?"act":""}" d="M${x1+120},${y1+22} C${x1+170},${y1+22} ${x2-50},${y2+22} ${x2},${y2+22}"/>`});
+  N.forEach(([id,t,sub,x,y])=>{const cl=state[id]||"";s+=`<g class="node ${cl}"><rect x="${x}" y="${y}" width="120" height="44" rx="10"/><text x="${x+12}" y="${y+19}">${t}</text><text class="sub" x="${x+12}" y="${y+34}">${sub}</text></g>`});
+  $("#graph").innerHTML=s+"</svg>";
+}
+drawGraph();
+let calls=0,abortC=null;
+function logLine(cls,txt){const l=$("#clog");if(l.dataset.init!=="1"){l.innerHTML="";l.dataset.init="1"}const d=document.createElement("div");d.className=cls;d.textContent=txt;l.appendChild(d);l.scrollTop=l.scrollHeight}
+function mkTools(agent){
+  const wrap=(name,description,inputSchema,fn)=>({name,description,inputSchema,execute:async(input)=>{calls++;$("#cCalls").textContent=calls+" tool calls";logLine("c",`${agent} → ${name}(${JSON.stringify(input||{})})`);try{const r=await fn(input||{});const s=JSON.stringify(r);logLine("r",`  ← ${s.length>140?s.slice(0,140)+"…":s}`);return r}catch(e){logLine("e","  ✗ "+e.message);throw e}}});
+  return[
+    wrap("get_overview","Headline numbers of the thesis: sample, RQ1 main test, regression, RQ2 out-of-sample accuracy, RQ3 strategy rows, missing tickers.",{type:"object",properties:{}},async()=>({meta:D.meta,rq1_main:D.splits.filter(s=>s.group==="all events"),fe_regression:D.regression,rq2:D.rq2,rq3:D.rq3})),
+    wrap("get_event_profile","Day-by-day treated-minus-matched difference (days -5..21). measure: ar (abnormal return, decimal) or av (abnormal log volume). control: same_ticker or xsec.",{type:"object",properties:{measure:{type:"string",enum:["ar","av"]},control:{type:"string",enum:["same_ticker","xsec"]}},required:["measure"]},async({measure,control="same_ticker"})=>D.profile[`${measure}_${control}`].map(r=>({day:r.d,diff:+r.v.toFixed(5),t:+r.t.toFixed(2),p:+r.p.toFixed(4)}))),
+    wrap("get_splits","News-day minus matched-day differences split by liquidity, topic, float (Mar 2024) or devaluation episode. outcome: abs_ar0, vol_ratio0 or rms_ar_0_2.",{type:"object",properties:{dimension:{type:"string",enum:["liquidity","topic","float","deval"]},outcome:{type:"string",enum:["abs_ar0","vol_ratio0","rms_ar_0_2"]}},required:["dimension"]},async({dimension,outcome="abs_ar0"})=>D.splits.filter(s=>s.control==="same_ticker"&&s.outcome===outcome&&s.group.startsWith(dimension+":")).map(s=>({group:s.group,n:s.n,treated:+s.treated.toFixed(4),control:+s.control_mean.toFixed(4),diff:+s.diff.toFixed(4),se:+s.se.toFixed(4),p:+s.p.toFixed(4)}))),
+    wrap("get_attention_check","Pre-news moves: |CAR -5..-1| and |AR day -1| on news days minus matched days, overall and by topic.",{type:"object",properties:{}},async()=>D.attention.map(a=>({group:a.group,measure:a.measure,n:a.n,diff:a.diff,t:+a.t.toFixed(2),p:+a.p.toFixed(4)}))),
+    wrap("search_headlines","Search the published 300-headline sample of the 16,039 Arabic Mubasher headlines. Totals refer to the sample only. Filters: query (Arabic substring), ticker, topic (earnings, capital_increase, dividend, agm, board, stake, financing, price_commentary, other), year. Returns up to 12.",{type:"object",properties:{query:{type:"string"},ticker:{type:"string"},topic:{type:"string"},year:{type:"string"},limit:{type:"number"}}},async({query,ticker,topic,year,limit=12})=>{await ensureHeadlines();const r=H.filter(h=>(!query||h.t.includes(query)||h.ld.includes(query))&&(!ticker||h.tk===ticker.toUpperCase())&&(!topic||h.tp===topic)&&(!year||h.dt.startsWith(String(year))));return{total:r.length,items:r.slice(-Math.min(limit,12)).map(h=>({ticker:h.tk,date:h.dt,topic:h.tp,title:h.t}))}}),
+    wrap("headline_stats","Counts over all 16,039 headlines, grouped by topic, year or ticker, optionally filtered by ticker or topic.",{type:"object",properties:{by:{type:"string",enum:["topic","year","ticker"]},ticker:{type:"string"},topic:{type:"string"}},required:["by"]},async({by,ticker,topic})=>{await ensureHeadlines();const c={};AGG.forEach(h=>{if(ticker&&h.tk!==ticker.toUpperCase())return;if(topic&&h.tp!==topic)return;const k=by==="topic"?h.tp:by==="year"?h.dt.slice(0,4):h.tk;c[k]=(c[k]||0)+h.n});return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,30)}),
+  ];
+}
+const CONTEXT=`Thesis: "Does Language Matter? Arabic vs Translation-Based Sentiment and EGX Stock Returns" (bachelor thesis, GIU Berlin, supervisor Prof. Dr. Martin Walther). Route A = native Arabic CAMeLBERT sentiment; Route B = opus-mt-ar-en then FinBERT; M = mix. Event study: market model on equal-weighted sample index (EGX30 unavailable), estimation -250..-30, matched no-news days of the same stock, two-way clustered SE, ±25% AR cap. RQ1: news matter? RQ2: sentiment matters and which route? RQ3: strategy after 0.6% round-trip cost. Hand labels (~800) not done yet; EGX close time, cost and model names still to be verified.`;
+$("#cGo").onclick=async()=>{
+  if(!AI)return;const q=$("#cq").value.trim();if(!q)return;
+  abortC=new AbortController();$("#cGo").disabled=true;$("#cStop").disabled=false;calls=0;$("#cCalls").textContent="0 tool calls";const lg=$("#clog");lg.dataset.init="";lg.innerHTML="";setBusy(true);
+  AGENTS.forEach(a=>{$("#out-"+a.id).textContent="";$("#out-"+a.id).classList.add("empty");$("#st-"+a.id).textContent="queued";$("#ag-"+a.id).classList.remove("act")});
+  const run=async(id,prompt,opts,graph)=>{drawGraph(graph);$("#ag-"+id).classList.add("act");$("#st-"+id).textContent="thinking…";const o=$("#out-"+id);o.classList.remove("empty");o.textContent="…";
+    const r=await AI(prompt,{...opts,signal:abortC.signal,cache:false,onText:({text})=>{o.textContent=text}});o.textContent=r.text;$("#ag-"+id).classList.remove("act");$("#st-"+id).textContent="done";return r.text};
+  try{
+    const f=await run("analyst",`${CONTEXT}\n\nYou are the DATA ANALYST on a research council. Use the tools to pull the exact numbers that bear on the question. Never invent numbers; every number must come from a tool result. Report 4–7 compact findings with the numbers, then one line "Data gaps:" naming what the data cannot show. Plain text, no markdown headings.\n\nQuestion: ${q}`,{tools:mkTools("analyst"),modelTier:"default"},{data:"act",analyst:"act",edge:"data>analyst"});
+    const c=await run("referee",`${CONTEXT}\n\nYou are a tough journal REFEREE. The analyst reported these findings:\n---\n${f}\n---\nYou may use the tools to verify. Give the three strongest objections (identification, multiple testing, data quality, alternative explanations), each with what test would answer it. Then rate the evidence: strong / moderate / weak, one line why. Plain text, concise.\n\nQuestion: ${q}`,{tools:mkTools("referee"),modelTier:"default"},{data:"done",analyst:"done",referee:"act",edge:"analyst>referee"});
+    await run("advisor",`${CONTEXT}\n\nYou are the THESIS ADVISOR. Write the answer for an interested reader, using only the analyst's numbers and taking the referee's objections seriously.\n\nANALYST:\n${f}\n\nREFEREE:\n${c}\n\nFormat (plain text):\nAnswer: 2–4 sentences.\nIn plain words: one short paragraph, honest about limits.\nNext test: one concrete step.\nConfidence: low / medium / high.\n\nQuestion: ${q}`,{modelTier:"complex"},{data:"done",analyst:"done",referee:"done",advisor:"act",edge:"referee>advisor"});
+    drawGraph({data:"done",analyst:"done",referee:"done",advisor:"done"});
+  }catch(e){logLine("e",aiErr(e));AGENTS.forEach(a=>{if($("#st-"+a.id).textContent!=="done")$("#st-"+a.id).textContent="stopped"})}
+  finally{$("#cGo").disabled=false;$("#cStop").disabled=true;setBusy(false)}
+};
+$("#cStop").onclick=()=>abortC?.abort();
 
 /* ---------- command palette ---------- */
 const CMDS=[...VIEWS.map((v,i)=>({t:"Go to "+$(`#nav a[data-v="${v}"]`).textContent.replace(/\d$/,"").trim(),k:String(i+1),run:()=>location.hash=v})),
+ {t:"Duel a random real headline",k:"⚡",run:async()=>{location.hash="live";await ensureHeadlines();$("#liveRand").click();if(AI)runDuel()}},
+ {t:"Ask council: is the effect just attention?",k:"✦",run:()=>{location.hash="council";$("#cq").value=PRESETS[0]}},
  {t:"Show the pre-news run-up",k:"⌁",run:()=>{location.hash="events";ev.sel=[-5,-1];drawEv()}},
  {t:"Set cost to break-even",k:"$",run:()=>{location.hash="strategy";$("#cost").value=12;$("#cost").oninput()}}];
 let palIdx=0;
@@ -641,6 +849,8 @@ const TOUR=[
  ["rq2","RQ2: the route race","All three routes sit under the no-signal baseline out of sample, with MCC below zero. Uncorrected in-sample significance does not survive: RQ2 is a null."],
  ["strategy","RQ3: costs kill the edge","Best gross edge ≈ +0.12% per trade. Drag the cost: nothing breaks even above about 0.12% round trip, far below the 0.6% assumed."],
  ["news","The raw material","16,039 Mubasher headlines, topic-tagged with the thesis rules. The chart covers all of them; the list shows the labelling sample."],
+ ["live","Agents reproduce the question live","One agent reads Arabic, one translates, one scores the English only. A batch computes agreement and Cohen’s κ on the spot."],
+ ["council","A research council","A data analyst queries the real results through tools, a referee attacks them, an advisor writes the answer. Every number is traceable in the tool log."],
  ["pipeline","Reproducible","Nine scripts from raw headline to verdict, with a demo mode that plants effects and checks they are recovered. Next: hand labels, missing tickers, cost check."]];
 let tI=0;
 function tour(i){tI=Math.max(0,Math.min(TOUR.length-1,i));const [v,h,p]=TOUR[tI];location.hash=v;$("#tour").hidden=false;$("#tourN").textContent=`${tI+1} / ${TOUR.length}`;$("#tourH").textContent=h;$("#tourP").textContent=p;$("#tourNext").textContent=tI===TOUR.length-1?"Finish":"Next →";if(v==="events"){ev.sel=tI===2?[-5,-1]:[0,0];if(D)drawEv()}if(v==="strategy"&&D){$("#cost").value=60;$("#cost").oninput()}}
@@ -684,7 +894,7 @@ let stI=0;function streamTick(){if(!H||!H.length)return;const h=H[(stI*733+29)%H
 setInterval(streamTick,900);
 /* boot sequence */
 async function boot(){const b=$("#boot"),L=$("#bootLog");let skip=false;b.onclick=()=>{skip=true};
-  const lines=[["mount  mubasher/headlines_clean.csv","16,039 rows"],["index  105 EGX100 tickers · 97 priced","ok"],["panel  market model −250…−30 · 11,460 matched events","ok"],["route A  CAMeL-Lab/bert-base-arabic-camelbert-da-sentiment","ready"],["route B  Helsinki-NLP/opus-mt-ar-en → ProsusAI/finbert","ready"],["verdict  RQ1 ✓   RQ2 ✗   RQ3 ✗",""]];
+  const lines=[["mount  mubasher/headlines_clean.csv","16,039 rows"],["index  105 EGX100 tickers · 97 priced","ok"],["panel  market model −250…−30 · 11,460 matched events","ok"],["route A  CAMeL-Lab/bert-base-arabic-camelbert-da-sentiment","ready"],["route B  Helsinki-NLP/opus-mt-ar-en → ProsusAI/finbert","ready"],["agents  analyst · referee · advisor","standby"],["verdict  RQ1 ✓   RQ2 ✗   RQ3 ✗",""]];
   if(!RM)for(const [a,c] of lines){if(skip)break;let row="> "+a;for(let i=0;i<=row.length;i+=3){if(skip)break;L.innerHTML=L.dataset.done||"";L.innerHTML+=esc(row.slice(0,i));await wait(8)}L.dataset.done=(L.dataset.done||"")+esc("> "+a)+(c?" <b>"+esc(c)+"</b>":"")+"\n";L.innerHTML=L.dataset.done;await wait(90)}
   $("#bootBig").classList.add("on");if(!skip&&!RM)await wait(1300);b.classList.add("gone");setTimeout(()=>b.remove(),800);
   if(!location.hash||location.hash==="#overview"){await wait(500);if(!userTouched)startFilm(0)}}
@@ -725,7 +935,7 @@ async function typeInto(el,txt,done){el.value="";el.focus({preventScroll:true});
 ["pointerdown","keydown","wheel"].forEach(t=>addEventListener(t,e=>{if(!e.target.closest("#film,#filmBtn,#boot"))userTouched=true},{once:false,passive:true}));
 CMDS.unshift({t:"Play the film (autonomous)",k:"▶",run:()=>startFilm(0)});
 
-load();boot();
+load();initAI();boot();
 </script>
 
 </body></html>
