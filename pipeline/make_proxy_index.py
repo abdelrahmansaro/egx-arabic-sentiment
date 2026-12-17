@@ -9,7 +9,7 @@ real EGX30 history (investing.com, saved as prices/_EGX30.csv), repeat step 03 w
 
 Usage:  python make_proxy_index.py            (then:  python 02_download_prices.py --offline)
 """
-import sys
+import os, sys
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -23,6 +23,9 @@ for f in sorted(pdir.glob("*.csv")):
     d = pd.read_csv(f, parse_dates=["date"]).drop_duplicates("date").set_index("date").sort_index()
     d = d[d.index.weekday.isin(EGX)]
     r = d["close"].pct_change()
+    lim = float(os.environ.get("EGX_RET_CLEAN", "0"))   # FIX: drop split/rights-issue jumps before averaging
+    if lim > 0:
+        r = r.where(r.abs() <= lim)
     vol = d["volume"].fillna(0) if "volume" in d else pd.Series(1, index=d.index)
     r = r.where((vol > 0) & (vol.shift(1).notna()))
     rets[f.stem] = r
@@ -38,3 +41,5 @@ if out.empty:
 out.to_csv(pdir / "_EGX30.csv", index=False)
 print(f"wrote {pdir/'_EGX30.csv'}: {len(out)} trading days {out.date.min().date()} -> {out.date.max().date()}, "
       f"median {int(n[n>=10].median())} stocks per day")
+
+# FIX_V4 applied

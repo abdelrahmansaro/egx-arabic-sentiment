@@ -52,6 +52,7 @@ Step D - the control group (the supervisor asked for "news vs no news" with a pr
   |SMD| < 0.1 is the usual "balanced" rule of thumb.
 """
 import argparse
+import os
 from pathlib import Path
 
 import numpy as np
@@ -87,6 +88,9 @@ def ticker_arrays(close, vol):
     first = close.first_valid_index()
     c = close.ffill()
     r = np.log(c).diff()
+    lim = float(os.environ.get('EGX_RET_CLEAN', '0'))   # FIX: same cleaning as the index, before betas
+    if lim > 0:
+        r[r.abs() > np.log1p(lim)] = np.nan
     r[(c.index < first)] = np.nan
     v = vol.where(close.notna(), 0.0)
     to = (c * v)
@@ -377,3 +381,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# FIX_V4 applied

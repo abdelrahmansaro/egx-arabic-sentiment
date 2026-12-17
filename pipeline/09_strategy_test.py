@@ -6,7 +6,8 @@ Method (follows the logic of Chacon, Morillon & Wang 2023: trade the news, count
   * signal per ticker-day = standardised score of the route (A native Arabic, B translated, M mix).
     Standardisation is expanding-window (mean/sd of all EARLIER events only), so no look-ahead.
   * position = +1 if z >= q, -1 if z <= -q, else 0   (q = --q, default 0.5)
-  * entry at the close of day 0, exit at the close of the window end, so the return is the CAR of
+  * the signal is known at the close of day 0. The trade is held over the window only: entry at the close of
+    day 0, 2 or 9 and exit at the close of day 2, 5 or 21, so the return is the CAR of
     that window (days 1-2, 3-5 or 10-21).  gross = position * CAR; net = gross - round-trip cost.
   * variants: long-short, long-only, and the benchmark 'all news days, always long'.
   * reported per route and window: number of trades, mean gross and net return per trade, share of
@@ -54,7 +55,7 @@ def main():
         t[f"z_{r}"] = expanding_z(t[f"score_{r}"])
     if len(routes) == 2:
         zm = (t["z_A"] + t["z_B"]) / 2
-        t["z_M"] = expanding_z(zm) if False else zm / np.sqrt(0.5 * (1 + t["z_A"].corr(t["z_B"])))   # unit-variance mix
+        t["z_M"] = expanding_z(zm)   # FIX: re-standardised on earlier events only (was full-sample corr = look-ahead)
         routes = routes + ["M"]
     rows = []
     for lab, y in WINDOWS:
@@ -74,6 +75,9 @@ def main():
                                  mean_net=net.mean(), win_rate=(net > 0).mean(),
                                  t_net=mean_test(net, d["event_date"].astype(str).to_numpy()[m])["t"]))
     res = pd.DataFrame(rows); res["cost_assumed"] = a.cost
+    hold = {"1_2": (0, 2), "3_5": (2, 5), "10_21": (9, 21)}   # FIX: state entry/exit explicitly
+    res["entry_close_day"] = res["window"].map(lambda w: hold[w][0])
+    res["exit_close_day"] = res["window"].map(lambda w: hold[w][1])
     res.to_csv(out / "strategy_results.csv", index=False)
     txt = f"STRATEGY TEST (per trade, round-trip cost {a.cost:.3%}, threshold |z|>={a.q})\n" + "=" * 70 + "\n" + res.round(5).to_string(index=False)
     (out / "strategy_summary.txt").write_text(txt, encoding="utf-8"); print(txt)
@@ -81,3 +85,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# FIX_V4 applied

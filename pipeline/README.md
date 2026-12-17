@@ -36,3 +36,8 @@ It passed when I ran it. It uses its own folder `synth_run/`.
 * `08_event_profile.py`: RQ1 - treated-minus-control profile, peak day, skew/negativity, attention ("news follows price") check.
 * `09_strategy_test.py`: RQ3 - long-short / long-only per route and window, net of an ASSUMED round-trip cost (`--cost`, default 0.6%, verify).
 Order on real data: 01, 02 --offline, 03 --cross-section, 04, 08, 05 (score), 07, 09.
+
+## Added after the code check (December 2026)
+* `make_proxy_index.py`, `03_build_panel.py`: set `EGX_RET_CLEAN=0.21` to remove returns beyond ±21% before the index and the betas, as in the reported results. Without it, no cleaning is applied.
+* `07_sentiment_event_study.py`: Holm and Bonferroni corrected p-values.
+* `09_strategy_test.py`: route M is standardised on earlier events only (removes a look-ahead), entry and exit days are written to the output.

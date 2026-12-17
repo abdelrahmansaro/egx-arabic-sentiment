@@ -161,6 +161,14 @@ def main():
         log.info("corr(score_A, score_B) = %.3f", t["score_A"].corr(t["score_B"]))
 
     reg = regressions(t, routes)
+    single = reg['spec'].isin(['A', 'B', 'M'])          # FIX: Holm / Bonferroni over these tests
+    reg['p_holm'] = np.nan; reg['p_bonferroni'] = np.nan
+    if single.any():
+        p = reg.loc[single, 'p'].to_numpy(); m = len(p); adj = np.empty(m); run = 0.0
+        for rank, i in enumerate(np.argsort(p)):
+            run = max(run, min(1.0, (m - rank) * p[i])); adj[i] = run
+        reg.loc[single, 'p_holm'] = adj
+        reg.loc[single, 'p_bonferroni'] = np.minimum(1.0, p * m)
     reg.to_csv(out / "sentiment_regressions.csv", index=False)
     models = routes + (["AB"] if len(base_routes) == 2 else [])
     wf, cmp_rows = [], []
@@ -190,3 +198,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# FIX_V4 applied
