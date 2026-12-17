@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>EGX Sentiment Lab</title>
+<meta name="description" content="Does Language Matter? Arabic vs. translation-based sentiment and stock returns on the Egyptian Exchange. Bachelor thesis by Abdelrahman Saro, GIU Berlin.">
+<meta property="og:title" content="EGX Sentiment Lab"><meta property="og:description" content="Does language matter? Arabic vs. translation-based sentiment and EGX stock returns.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233d8bff'/%3E%3Cpath d='M7 22l6-8 5 4 7-10' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{
+  --bg:#050a14;--bg2:#08101f;--panel:#0b1426;--panel2:#0f1b33;--line:#1a2a48;--line2:#24385e;
+  --fg:#e7eefa;--mute:#8396b8;--dim:#56688a;
+  --acc:#3d8bff;--acc2:#8ec5ff;--glow:rgba(61,139,255,.35);
+  --a:#3d8bff;--b:#b78cff;--m:#2fd8c0;--good:#34d399;--bad:#ff6b7a;--warn:#ffc14d;
+  --sans:"Inter",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  --head:"Space Grotesk","Inter",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --ar:"IBM Plex Sans Arabic","Noto Naskh Arabic",Tahoma,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{overflow-x:clip}
+body{background:var(--bg);color:var(--fg);font:14px/1.55 var(--sans);margin:0;min-height:100vh}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--bg)}
+.bgfx{position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(900px 500px at 85% -10%,rgba(61,139,255,.16),transparent 60%),radial-gradient(700px 500px at -10% 110%,rgba(47,216,192,.08),transparent 60%),
+  linear-gradient(rgba(61,139,255,.045) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(61,139,255,.045) 1px,transparent 1px) 0 0/40px 40px}
+a{color:var(--acc2)}
+button{font:inherit;color:inherit}
+.mono{font-family:var(--mono)}
+.ar{font-family:var(--ar);direction:rtl;text-align:right}
+/* shell */
+.app{position:relative;z-index:1;display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.rail{position:sticky;top:env(safe-area-inset-top,0px);height:calc(100vh - env(safe-area-inset-top,0px));border-right:1px solid var(--line);background:rgba(6,12,24,.85);backdrop-filter:blur(10px);display:flex;flex-direction:column;padding:18px 12px 14px max(12px,env(safe-area-inset-left,0px))}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 18px}
+.logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--acc),#1b4fd6);display:grid;place-items:center;box-shadow:0 0 24px var(--glow);font:700 13px var(--head)}
+.brand b{font:600 15px var(--head);letter-spacing:.01em;display:block}
+.brand small{color:var(--mute);font:11px var(--mono)}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;color:var(--mute);text-decoration:none;font-weight:500;border:1px solid transparent}
+.nav a:hover{color:var(--fg);background:var(--panel)}
+.nav a.on{color:var(--fg);background:linear-gradient(90deg,rgba(61,139,255,.18),rgba(61,139,255,.02));border-color:var(--line2)}
+.nav a .k{margin-left:auto;font:10px var(--mono);color:var(--dim)}
+.nav .sec{font:10px var(--mono);letter-spacing:.14em;color:var(--dim);padding:14px 10px 6px;text-transform:uppercase}
+.rail-foot{margin-top:auto;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:12px;color:var(--mute)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dim);margin-right:6px;vertical-align:middle}
+.dot.on{background:var(--good);box-shadow:0 0 8px var(--good)}
+.dot.busy{background:var(--warn);box-shadow:0 0 8px var(--warn);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+main{min-width:0;padding:0 max(20px,env(safe-area-inset-right,0px)) 60px 28px}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;margin:0 -20px 0 -28px;padding:10px 20px 10px 28px;background:rgba(5,10,20,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:center}
+.tape{flex:1;min-width:0;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);direction:rtl}
+.tape-in{display:inline-flex;gap:34px;white-space:nowrap;animation:tape 260s linear infinite;font-family:var(--ar);font-size:13px;color:var(--mute)}
+.tape-in span b{font:500 11px var(--mono);color:var(--acc2);margin-left:8px;direction:ltr;unicode-bidi:isolate}
+@keyframes tape{from{transform:translateX(0)}to{transform:translateX(50%)}}
+.kbtn{flex:none;border:1px solid var(--line2);background:var(--panel);border-radius:8px;padding:6px 10px;color:var(--mute);cursor:pointer;font-size:12px}
+.kbtn:hover{color:var(--fg);border-color:var(--acc)}
+.view{display:none;padding-top:26px;animation:fade .35s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+h1{font:600 30px/1.15 var(--head);margin:0 0 6px;letter-spacing:-.01em;text-wrap:balance}
+h2{font:600 18px var(--head);margin:0 0 10px}
+h3{font:600 14px var(--head);margin:0 0 8px;color:var(--fg)}
+.eyebrow{font:11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--acc2);margin-bottom:8px}
+.lede{color:var(--mute);max-width:72ch;margin:0 0 22px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:linear-gradient(180deg,var(--panel),rgba(11,20,38,.75));border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0;position:relative}
+.card.hl{border-color:var(--line2);box-shadow:0 0 0 1px rgba(61,139,255,.08),0 10px 40px -20px var(--glow)}
+.kpi .v{font:600 28px var(--head);letter-spacing:-.02em}
+.kpi .l{color:var(--mute);font-size:12px}
+.kpi .s{font:11px var(--mono);color:var(--dim);margin-top:4px}
+.pill{display:inline-flex;align-items:center;gap:6px;font:500 11px var(--mono);padding:3px 8px;border-radius:99px;border:1px solid var(--line2);color:var(--mute);background:var(--bg2)}
+.pill.good{color:var(--good);border-color:rgba(52,211,153,.35)}.pill.bad{color:var(--bad);border-color:rgba(255,107,122,.35)}.pill.warn{color:var(--warn);border-color:rgba(255,193,77,.35)}
+.btn{border:1px solid var(--line2);background:var(--panel2);border-radius:9px;padding:8px 13px;cursor:pointer;font-weight:500;transition:.15s}
+.btn:hover{border-color:var(--acc);box-shadow:0 0 18px -6px var(--glow)}
+.btn.pri{background:linear-gradient(180deg,#3d8bff,#2565e0);border-color:#4b94ff;color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:5px 9px;font-size:12px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden;background:var(--bg2)}
+.seg button{border:0;background:none;padding:6px 11px;cursor:pointer;color:var(--mute);font-size:12px}
+.seg button.on{background:var(--panel2);color:var(--fg);box-shadow:inset 0 -2px 0 var(--acc)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+input[type=text],textarea,select{background:var(--bg2);border:1px solid var(--line2);border-radius:9px;color:var(--fg);padding:8px 10px;font:inherit;min-width:0}
+textarea{width:100%;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(61,139,255,.18)}
+.chart{width:100%;overflow-x:auto}
+.chart svg{display:block;width:100%;height:auto;min-width:560px}
+.note{font-size:12px;color:var(--dim)}
+.chart svg text,.graph svg text.sub{font-family:var(--mono)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{font:500 11px var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+td.n{text-align:right;font-family:var(--mono)}
+.tw{overflow-x:auto}
+/* gates */
+.gates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;position:relative}
+.gate{padding:18px}
+.gate .num{font:600 12px var(--mono);color:var(--dim)}
+.gate .q{font:600 17px var(--head);margin:6px 0 10px}
+.gate .ans{font:600 22px var(--head)}
+.bar{height:6px;border-radius:9px;background:var(--bg2);overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:5px}
+.tile{font:500 10px var(--mono);padding:7px 3px;text-align:center;border-radius:6px;border:1px solid var(--line);cursor:default}
+/* headlines */
+.hl-list{display:flex;flex-direction:column;gap:6px;max-height:68vh;overflow:auto;padding-right:4px}
+.hrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg2)}
+.hrow:hover{border-color:var(--line2)}
+.hrow .meta{display:flex;flex-direction:column;gap:4px;align-items:flex-start;font:11px var(--mono);color:var(--mute);min-width:96px}
+.hrow .t{font:500 15px/1.6 var(--ar);direction:rtl;text-align:right}
+.hrow .ld{font:13px/1.6 var(--ar);direction:rtl;text-align:right;color:var(--mute)}
+.hrow .acts{grid-column:2;display:flex;gap:6px;justify-content:flex-start}
+.tk{font:600 11px var(--mono);color:var(--acc2);background:rgba(61,139,255,.1);border:1px solid rgba(61,139,255,.3);padding:1px 6px;border-radius:5px}
+.tp{font:10px var(--mono);color:var(--mute);border:1px solid var(--line2);padding:1px 6px;border-radius:5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line2);background:var(--bg2);border-radius:99px;padding:4px 10px;font-size:12px;cursor:pointer;color:var(--mute)}
+.chip.on{color:var(--fg);border-color:var(--acc);background:rgba(61,139,255,.14)}
+.chip b{font:500 10px var(--mono);color:var(--dim);margin-left:4px}
+/* council */
+.council{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px}
+.graph svg{width:100%;height:auto}
+.node rect{fill:var(--panel2);stroke:var(--line2);stroke-width:1.2;transition:.3s}
+.node text{fill:var(--fg);font:600 13px var(--head)}
+.node .sub{fill:var(--mute);font:10px var(--mono)}
+.node.act rect{stroke:var(--acc);filter:drop-shadow(0 0 10px rgba(61,139,255,.7))}
+.node.done rect{stroke:var(--good)}
+.edge{stroke:var(--line2);stroke-width:1.5;fill:none}
+.edge.act{stroke:var(--acc);stroke-dasharray:6 6;animation:dash 0.8s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-12}}
+.agent{border:1px solid var(--line);border-radius:12px;background:var(--bg2);padding:12px 14px;margin-bottom:10px}
+.agent.act{border-color:var(--acc);box-shadow:0 0 30px -14px var(--glow)}
+.agent header{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.agent header b{font:600 13px var(--head)}
+.agent header small{color:var(--dim);font:11px var(--mono)}
+.av{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font:700 11px var(--mono);color:#fff}
+.out{white-space:pre-wrap;font-size:13.5px;line-height:1.6;color:#d8e2f4;min-height:1.2em}
+.out.empty{color:var(--dim);font-style:italic}
+.log{font:11.5px/1.5 var(--mono);color:var(--mute);max-height:300px;overflow:auto;background:#040811;border:1px solid var(--line);border-radius:10px;padding:10px}
+.log .c{color:var(--acc2)}.log .r{color:var(--good)}.log .e{color:var(--bad)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+/* live */
+.duel{display:grid;grid-template-columns:minmax(0,1fr) 70px minmax(0,1fr);gap:12px;align-items:stretch}
+.vs{display:grid;place-items:center;font:700 18px var(--head);color:var(--dim)}
+.route{border-radius:14px;padding:16px;border:1px solid var(--line);background:var(--bg2);min-width:0}
+.route.A{border-top:3px solid var(--a)}.route.B{border-top:3px solid var(--b)}
+.route .lab{font:600 24px var(--head);text-transform:capitalize}
+.prob{display:grid;grid-template-columns:34px minmax(0,1fr) 44px;gap:8px;align-items:center;font:11px var(--mono);color:var(--mute);margin:5px 0}
+.prob .tr{height:8px;background:var(--panel2);border-radius:9px;overflow:hidden}
+.prob .tr i{display:block;height:100%;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.step{font:11px var(--mono);color:var(--dim);margin:8px 0 4px;text-transform:uppercase;letter-spacing:.1em}
+.en{font-size:14px;color:#cfe0ff;background:var(--panel);border:1px dashed var(--line2);border-radius:8px;padding:8px 10px}
+.verdict{text-align:center;margin-top:12px;font:600 14px var(--head)}
+/* palette */
+.pal{position:fixed;inset:0;z-index:80;background:rgba(2,5,12,.66);backdrop-filter:blur(4px);display:grid;place-items:start center;padding:14vh 16px 0}
+.pal-box{width:min(560px,100%);background:var(--panel);border:1px solid var(--line2);border-radius:14px;box-shadow:0 30px 80px -20px #000;overflow:hidden}
+.pal-box input{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:14px 16px;font-size:15px;background:transparent}
+.pal-box input:focus{box-shadow:none}
+.pal-it{padding:10px 16px;cursor:pointer;display:flex;gap:10px;color:var(--mute)}
+.pal-it.on,.pal-it:hover{background:var(--panel2);color:var(--fg)}
+.pal-it small{margin-left:auto;font:11px var(--mono);color:var(--dim)}
+.tip{position:fixed;z-index:70;pointer-events:none;background:#0d1830;border:1px solid var(--line2);border-radius:8px;padding:7px 9px;font:11.5px var(--mono);color:var(--fg);box-shadow:0 10px 30px -10px #000;max-width:260px}
+.tour{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));z-index:75;width:min(400px,calc(100vw - 32px));background:rgba(11,20,38,.96);border:1px solid var(--acc);border-radius:14px;padding:14px 16px;box-shadow:0 20px 60px -20px #000,0 0 40px -16px var(--glow);backdrop-filter:blur(8px)}
+.pipe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;counter-reset:s}
+.pnode{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg2);position:relative}
+.pnode .f{font:12px var(--mono);color:var(--acc2)}
+.pnode p{margin:6px 0 0;color:var(--mute);font-size:13px}
+.pnode .io{margin-top:8px;font:10.5px var(--mono);color:var(--dim)}
+.warnbox{border:1px solid rgba(255,193,77,.3);background:rgba(255,193,77,.06);border-radius:10px;padding:10px 12px;font-size:12.5px;color:#f3dca8}
+@media (max-width:1100px){.council{grid-template-columns:1fr}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){
+  .app{grid-template-columns:1fr}
+  .rail{position:sticky;height:auto;flex-direction:row;align-items:center;gap:6px;padding:8px max(12px,env(safe-area-inset-left,0px));z-index:30;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+  .brand{padding:0 6px 0 0}.brand div{display:none}
+  .nav{flex-direction:row}.nav .sec,.nav a .k,.rail-foot{display:none}
+  .nav a{white-space:nowrap;padding:7px 9px}
+  main{padding:0 max(16px,env(safe-area-inset-right,0px)) 50px max(16px,env(safe-area-inset-left,0px))}
+  .top{display:none}
+  .g2,.g3,.gates,.pipe{grid-template-columns:1fr}
+  .duel{grid-template-columns:1fr}.vs{padding:2px}
+  h1{font-size:24px}
+}
+
+/* ===== cinematic layer ===== */
+#net{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55}
+.view.on h1{animation:rise .8s cubic-bezier(.2,.8,.2,1) both}
+.view.on .eyebrow{animation:rise .6s .05s both}
+.view.on .lede{animation:rise .8s .12s both}
+.view.on .card{animation:cardIn .7s cubic-bezier(.2,.8,.2,1) both}
+.view.on .card.noanim{animation:none}
+.view.on .card:nth-child(2){animation-delay:.08s}.view.on .card:nth-child(3){animation-delay:.16s}.view.on .card:nth-child(4){animation-delay:.24s}
+@keyframes rise{from{opacity:0;transform:translateY(14px);filter:blur(6px)}}
+@keyframes cardIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.card.hl{overflow:hidden}
+.view.on .card.hl::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 35%,rgba(142,197,255,.13) 50%,transparent 65%);transform:translateX(-120%);animation:sweep 1.6s .35s ease-out}
+@keyframes sweep{to{transform:translateX(120%)}}
+.gy{transform-box:fill-box;animation:gy .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes gy{from{transform:scaleY(0)}}
+.gx{transform-box:fill-box;transform-origin:left center;animation:gx .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes gx{from{transform:scaleX(0)}}
+.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.6s .25s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.tile{animation:tin .5s both}
+@keyframes tin{from{opacity:0;transform:scale(.6)}}
+.pnode.lit{border-color:var(--acc);box-shadow:0 0 30px -10px var(--glow);transition:.4s}
+.pnode .f::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--dim);margin-right:7px;vertical-align:middle}
+.pnode.lit .f::before{background:var(--good);box-shadow:0 0 8px var(--good)}
+/* stream */
+.stream{margin:14px 0 10px;border:1px solid var(--line);border-radius:10px;background:#040811;padding:9px 10px;font:10.5px/1.5 var(--mono);color:var(--mute);height:150px;overflow:hidden;position:relative}
+.stream::before{content:"● LIVE REPLAY";display:block;color:var(--bad);font-size:9.5px;letter-spacing:.12em;margin-bottom:6px}
+.stream div{animation:sin .5s both;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stream div b{color:var(--acc2);font-weight:500}.stream div i{font-style:normal;color:var(--m)}
+@keyframes sin{from{opacity:0;transform:translateX(-8px)}}
+/* boot */
+.boot{position:fixed;inset:0;z-index:100;background:#02050b;display:grid;place-items:center;padding:24px;transition:opacity .7s,visibility .7s}
+.boot.gone{opacity:0;visibility:hidden}
+.boot-in{width:min(680px,100%)}
+.boot pre{font:12.5px/1.75 var(--mono);color:#6f88b3;margin:0 0 22px;min-height:190px;white-space:pre-wrap}
+.boot pre b{color:var(--good);font-weight:500}
+.boot .big{font:700 clamp(30px,7vw,64px)/1 var(--head);letter-spacing:-.02em;background:linear-gradient(90deg,#fff,#8ec5ff 40%,#3d8bff);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;transform:scale(1.06);transition:1s cubic-bezier(.2,.8,.2,1);filter:blur(10px)}
+.boot .big.on{opacity:1;transform:none;filter:none}
+.boot .sub{font:12px var(--mono);letter-spacing:.3em;color:var(--mute);margin-top:12px;text-transform:uppercase;opacity:0;transition:.8s .3s}
+.boot .big.on+.sub{opacity:1}
+.boot .skip{position:absolute;bottom:max(24px,env(safe-area-inset-bottom,0px));right:max(24px,env(safe-area-inset-right,0px));font:11px var(--mono);color:var(--dim)}
+.scanl{position:fixed;inset:0;z-index:101;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px)}
+/* film */
+.lb{position:fixed;left:0;right:0;height:0;background:#000;z-index:72;transition:height .8s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.lb.t{top:0}.lb.b{bottom:0}
+body.film .lb{height:5.5vh}
+.film-bar{position:fixed;left:50%;transform:translate(-50%,0);bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 0px);z-index:78;width:min(980px,calc(100vw - 32px));background:rgba(6,12,24,.9);border:1px solid var(--line2);border-radius:14px;padding:12px 14px;backdrop-filter:blur(12px);box-shadow:0 20px 60px -20px #000,0 0 50px -20px var(--glow)}
+.cap{font:600 clamp(16px,2vw,21px)/1.35 var(--head);min-height:2.7em;margin-bottom:4px}
+.cap .cur{display:inline-block;width:.5em;height:1em;background:var(--acc);vertical-align:-2px;margin-left:2px;animation:pulse .9s infinite}
+.capk{font:11px var(--mono);color:var(--acc2);letter-spacing:.14em;text-transform:uppercase;margin-bottom:4px}
+.chap{display:flex;gap:4px;margin:10px 0 8px}
+.chap button{flex:1;height:5px;border:0;border-radius:9px;background:var(--line2);padding:0;cursor:pointer;position:relative;overflow:hidden}
+.chap button i{position:absolute;inset:0;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.chap button.done i{width:100%}
+.fctl{display:flex;gap:8px;align-items:center;font:11px var(--mono);color:var(--mute)}
+.fctl .btn{padding:5px 11px}
+.flash{position:fixed;inset:0;z-index:71;pointer-events:none;background:radial-gradient(circle at 50% 40%,rgba(61,139,255,.25),transparent 60%);opacity:0}
+.flash.go{animation:fl .7s ease-out}
+@keyframes fl{20%{opacity:1}}
+body.film main{padding-bottom:210px}
+@media (max-width:860px){.stream{display:none}.film-bar{padding:10px}.cap{font-size:15px}}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.evleg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:12px;color:var(--mute)}.evleg span{display:inline-flex;align-items:center;gap:6px}.evleg i{display:inline-block;width:14px;height:10px;border-radius:2px}.evleg .evline i{height:0;border-top:2.5px solid #2fd8c0;border-radius:0}
+</style>
+</head><body>
+
+<div class="bgfx"></div><canvas id="net"></canvas>
+<div class="boot" id="boot"><div class="scanl"></div><div class="boot-in"><pre id="bootLog"></pre><div class="big" id="bootBig">EGX SENTIMENT LAB</div><div class="sub">Does language matter? · Arabic vs translation</div></div><div class="skip">click to skip</div></div>
+<div class="lb t"></div><div class="lb b"></div><div class="flash" id="flash"></div>
+<div class="film-bar" id="film" hidden><div class="capk" id="capK"></div><div class="cap" id="cap"></div><div class="chap" id="chap"></div><div class="fctl"><button class="btn sm" id="fPlay">❚❚ Pause</button><button class="btn sm" id="fPrev">⏮</button><button class="btn sm" id="fNext">⏭</button><span id="fT"></span><span class="sp"></span><span>space · ← →  · esc</span><button class="btn sm" id="fX">✕ Exit film</button></div></div>
+<div class="app">
+  <aside class="rail">
+    <div class="brand"><div class="logo">ع/A</div><div><b>EGX Sentiment Lab</b><small>thesis research OS</small></div></div>
+    <nav class="nav" id="nav">
+      <div class="sec">Findings</div>
+      <a href="#overview" data-v="overview">◉ Mission control<span class="k">1</span></a>
+      <a href="#events" data-v="events">⌁ Event study<span class="k">2</span></a>
+      <a href="#rq2" data-v="rq2">⇄ Route arena<span class="k">3</span></a>
+      <a href="#strategy" data-v="strategy">$ Cost simulator<span class="k">4</span></a>
+      <div class="sec">Data</div>
+      <a href="#news" data-v="news">☰ News terminal<span class="k">5</span></a>
+      <a href="#pipeline" data-v="pipeline">⛓ Pipeline<span class="k">6</span></a>
+    </nav>
+    <div class="stream" id="stream"></div><div class="rail-foot"><div><span class="dot" id="dataDot"></span><span id="dataState">data: loading…</span></div></div>
+  </aside>
+  <main>
+    <div class="top"><div class="tape"><div class="tape-in" id="tape"></div></div><button class="kbtn" id="filmBtn" style="color:#fff;background:linear-gradient(180deg,#3d8bff,#2565e0);border-color:#4b94ff">▶ Play film</button><button class="kbtn" id="tourBtn" style="color:var(--acc2)">Present</button><button class="kbtn" id="palBtn">⌘K  Command</button></div>
+
+    <!-- OVERVIEW -->
+    <section class="view" id="v-overview">
+      <div class="eyebrow">Bachelor thesis · GIU Berlin · Supervisor Prof. Dr. Martin Walther</div>
+      <h1>Does Language Matter?</h1>
+      <p class="lede">Arabic company news on the Egyptian Exchange, read two ways: natively by an Arabic model (route A) or through machine translation and FinBERT (route B). This lab puts the real results, a headline sample and the pipeline behind them in one place.</p>
+      <div class="grid g4" id="kpis"></div>
+      <h2 style="margin-top:26px">The three gates</h2>
+      <div class="gates" id="gates"></div>
+      <div class="grid g2" style="margin-top:14px">
+        <div class="card"><h3>Where does the news-day effect live?</h3><div class="row" style="margin-bottom:8px"><div class="seg" id="splitSeg"></div></div><div class="chart" id="splitChart"></div><div class="note">Treated minus matched no-news day of the same stock, with 95% intervals (two-way clustered SE).</div></div>
+        <div class="card"><h3>Price coverage, 97 tickers</h3><p class="note" style="margin-top:0">Colour = share of days with zero return (thin trading). Stocks above 50% are dropped from the event study.</p><div class="tiles" id="tiles"></div><div class="note" style="margin-top:8px" id="missing"></div></div>
+      </div>
+    </section>
+
+    <!-- EVENTS -->
+    <section class="view" id="v-events">
+      <div class="eyebrow">RQ1 · event study</div>
+      <h1>The news day, day by day</h1>
+      <p class="lede">Each bar is the mean difference between a stock on its news day and the same stock on matched days without news, from five days before to 21 days after. The line adds the bars up: it climbs to about +1.1 pp by the news day and is back at zero by day 21, so the price moves first, the news comes late, and the extra move then reverses. Drag across the chart to add up any window yourself.</p>
+      <div class="card hl">
+        <div class="row" style="margin-bottom:10px">
+          <div class="seg" id="evMeasure"><button data-m="ar" class="on">Abnormal return</button><button data-m="av">Abnormal volume</button></div>
+          <div class="seg" id="evCtrl"><button data-c="same_ticker" class="on">Same-stock controls</button><button data-c="xsec">Other stocks, same day</button></div>
+          <span class="sp"></span>
+          <button class="btn sm" data-win="-5,-1">Run-up −5…−1</button><button class="btn sm" data-win="0,0">Day 0</button><button class="btn sm" data-win="1,21">Reversal 1…21</button>
+        </div>
+        <div class="chart" id="evChart"></div>
+        <div class="evleg"><span><i style="background:#3d8bff"></i>above matched days, significant at 5%</span><span><i style="background:#ff6b7a"></i>below, significant</span><span><i style="background:#22365e"></i><i style="background:#4a2632;margin-left:-2px"></i>not significant</span><span class="evline"><i></i>running sum (abnormal return only)</span><span><i style="background:transparent;border:1px dashed #ffc14d"></i>news day (day 0)</span></div>
+        <div class="grid g3" style="margin-top:12px" id="evSel"></div>
+      </div>
+      <div class="grid g2" style="margin-top:14px">
+        <div class="card"><h3>Attention check: does news follow price?</h3><p class="note" style="margin-top:0">Absolute return before the news, news days minus matched days. Large values mean agencies write about stocks that already moved.</p><div class="tw"><table id="attTab"></table></div></div>
+        <div class="card"><h3>Reading it</h3><div id="evRead" style="color:var(--mute)"></div></div>
+      </div>
+    </section>
+
+    <!-- RQ2 -->
+    <section class="view" id="v-rq2">
+      <div class="eyebrow">RQ2 · does sentiment matter, and which route?</div>
+      <h1>Route arena: A vs B vs Mix</h1>
+      <p class="lede">In-sample tests without a multiple-testing correction look significant, but out of sample no route beats always guessing the more common direction, and MCC is below zero. This is a null result.</p>
+      <div class="grid g2">
+        <div class="card hl"><h3>Out-of-sample directional accuracy, days 3 to 5</h3><div class="chart" id="oosChart"></div><div class="note">Purged and embargoed walk-forward test. Dashed line = no-signal baseline.</div></div>
+        <div class="card"><h3>What the two routes are</h3>
+          <div class="grid" style="gap:10px">
+            <div class="route A"><div class="step">Route A · native</div><div class="mono" style="font-size:12px">Arabic text → CAMeL-Lab/bert-base-arabic-camelbert-da-sentiment</div></div>
+            <div class="route B"><div class="step">Route B · translated</div><div class="mono" style="font-size:12px">Arabic → Helsinki-NLP/opus-mt-ar-en → ProsusAI/finbert</div></div>
+            <div class="route" style="border-top:3px solid var(--m)"><div class="step">Route M · mix</div><div class="mono" style="font-size:12px">mean of the standardised A and B scores</div></div>
+          </div>
+          <p class="note">Score = P(positive) − P(negative).</p>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>The tension in one sentence</h3><p style="color:var(--mute);margin:0" id="rq2txt"></p></div>
+    </section>
+
+    <!-- STRATEGY -->
+    <section class="view" id="v-strategy">
+      <div class="eyebrow">RQ3 · can it be traded?</div>
+      <h1>Cost simulator</h1>
+      <p class="lede">The three best strategy rows lose money at the assumed 0.6% round-trip cost. Move the cost to see where they would break even, and how far Egyptian trading costs would have to fall.</p>
+      <div class="card hl">
+        <div class="row"><b style="font-family:var(--head)">Round-trip cost</b><input type="range" id="cost" min="0" max="100" value="60" style="flex:1;min-width:160px;accent-color:#3d8bff"><span class="mono" id="costV" style="min-width:64px;text-align:right">0.60%</span></div>
+        <div class="grid g3" style="margin-top:14px" id="stratCards"></div>
+        <div class="chart" style="margin-top:12px" id="stratChart"></div>
+        <div class="note">Gross return per trade is recovered as net + 0.60% from the reported rows. Equity path = 100 equal trades at the chosen cost, compounded. Short selling is restricted in Egypt, so long-short rows measure information, not an executable trade.</div>
+      </div>
+    
+      <div class="card hl" style="margin-top:14px" id="money">
+        <div class="eyebrow" style="margin-bottom:4px">How could you make money from it?</div>
+        <h3 style="margin-top:0">Only by getting in before the headline</h3>
+        <p class="note" style="margin-top:0">Pick the day you enter and the cost you pay. The signal is the thesis strategy (long when the news sentiment is high, short when it is low), held for the chosen days. Days before 0 are hypothetical: nobody can trade on a headline before it is published.</p>
+        <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:10px 18px">
+          <b style="font-family:var(--head)">Enter at close of day</b><input type="range" id="mDay" min="0" max="11" value="6" style="flex:1;min-width:160px;accent-color:#3d8bff"><span class="mono" id="mDayV" style="min-width:64px;text-align:right">day 0</span>
+          <div class="seg" id="mHold"><button data-h="h2" class="on">Hold 2 days</button><button data-h="h5">Hold 5 days</button></div>
+        </div>
+        <div class="row" style="margin-top:8px"><b style="font-family:var(--head)">Round-trip cost</b><input type="range" id="mCost" min="0" max="100" value="60" style="flex:1;min-width:160px;accent-color:#3d8bff"><span class="mono" id="mCostV" style="min-width:64px;text-align:right">0.60%</span></div>
+        <div class="grid g3" style="margin-top:14px" id="mCards"></div>
+        <div class="chart" style="margin-top:12px" id="mChart"></div>
+        <div class="evleg"><span><i style="background:#3d8bff"></i>route A · native Arabic</span><span><i style="background:#b78cff"></i>route B · translated + FinBERT</span><span><i style="background:#2fd8c0"></i>route M · mix</span><span><i style="background:transparent;border:1px dashed #ffc14d"></i>your entry day</span><span><i style="background:transparent;border-top:2px solid #34d399;height:0"></i>your cost = break-even line</span></div>
+        <div class="grid g3" style="margin-top:14px">
+          <div class="card"><h3>1 · Be faster</h3><p class="note" style="margin:0">Almost all of the edge (0.4–0.6% per trade) sits before publication. Reading the Arabic source the moment it appears, before English coverage or translation, is the only legal way to move closer to it. Trading on information that is not yet public is insider trading and illegal.</p></div>
+          <div class="card"><h3>2 · Trade cheaper</h3><p class="note" style="margin:0">At the first realistic entry (close of day 0) the best route earns about 0.11% gross. That only covers a round-trip cost of about 0.1%, far below what a retail investor pays on the EGX.</p></div>
+          <div class="card"><h3>3 · Don't chase</h3><p class="note" style="margin:0">After day 0 the move reverses. Buying because of the headline means buying late, after the price has already moved, and you hold through the reversal.</p></div>
+        </div>
+        <p class="note">Gross returns from the thesis entry-delay test (long-short, |z| ≥ 0.5, 2-day and 5-day holds). Long-short is not executable on the EGX because short selling is restricted. Research illustration, not investment advice.</p>
+      </div>
+    </section>
+
+    <!-- NEWS -->
+    <section class="view" id="v-news">
+      <div class="eyebrow">Data · Mubasher, Jan 2020 to Oct 2026</div>
+      <h1>News terminal</h1>
+      <p class="lede">Counts and chart cover all 16,039 cleaned headlines, tagged with the thesis topic rules. The list below shows the 300-headline sample drawn for hand labelling; the full text dataset is not published.</p>
+      <div class="card">
+        <div class="row"><input type="text" id="q" placeholder="Search the 300-headline sample…" style="flex:1;min-width:180px"><select id="tkSel"><option value="">All tickers</option></select><select id="yrSel"><option value="">All years</option></select><span class="pill" id="hlCount">loading</span></div>
+        <div class="chips" id="topicChips" style="margin-top:10px"></div>
+        <div class="chart" id="histo" style="margin-top:10px"></div>
+      </div>
+      <div class="hl-list" id="hlList" style="margin-top:12px"></div>
+    </section>
+
+    <!-- PIPELINE -->
+    <section class="view" id="v-pipeline">
+      <div class="eyebrow">Reproducible pipeline · Google Colab, Python</div>
+      <h1>From headline to verdict</h1>
+      <p class="lede">Nine scripts, run in order, each writing files the next one reads. A demo mode with planted effects checks that the machinery recovers them before the real data goes in.</p>
+      <div class="pipe" id="pipe"></div>
+    </section>
+
+    <p class="note" style="margin-top:34px;border-top:1px solid var(--line);padding-top:14px">Abdelrahman Saro · Bachelor thesis, German International University Berlin · Work in progress, results preliminary · <a href="https://github.com/abdelrahmansaro/egx-arabic-sentiment">Code on GitHub</a></p>
+  </main>
+</div>
+<div class="tip" id="tip" hidden></div>
+<div class="tour" id="tour" hidden><div class="row"><span class="mono" id="tourN" style="color:var(--acc2);font-size:11px"></span><span class="sp"></span><button class="kbtn" id="tourX">✕</button></div><h3 id="tourH" style="font-size:16px;margin:6px 0"></h3><p id="tourP" style="margin:0;color:#cbd7ee;font-size:13.5px"></p><div class="row" style="margin-top:12px"><button class="btn sm" id="tourPrev">← Back</button><span class="sp"></span><button class="btn sm pri" id="tourNext">Next →</button></div></div>
+<div class="pal" id="pal" hidden><div class="pal-box"><input id="palIn" type="text" placeholder="Jump to a view or run an action…"><div id="palList"></div></div></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct=(x,d=2)=>(x*100).toFixed(d)+"%", sgn=(x,d=2)=>(x>=0?"+":"−")+Math.abs(x).toFixed(d);
+let D=null, H=null, AGG=null;
+const TOPIC_NAMES={earnings:"Earnings",capital_increase:"Capital increase",dividend:"Dividend",agm:"General meeting",board:"Board",stake:"Stake / M&A",financing:"Financing",price_commentary:"Price commentary",other:"Other"};
+
+/* ---------- tooltip ---------- */
+const tip=$("#tip");
+document.addEventListener("pointermove",e=>{const t=e.target.closest("[data-tip]");if(!t){tip.hidden=true;return}tip.textContent=t.dataset.tip;tip.hidden=false;const x=Math.min(e.clientX+14,innerWidth-270);tip.style.left=x+"px";tip.style.top=(e.clientY+14)+"px"});
+
+/* ---------- router ---------- */
+const VIEWS=["overview","events","rq2","strategy","news","pipeline"];
+function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v="overview";$$(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));$$("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));if(v==="news")ensureHeadlines().then(renderNews);window.scrollTo({top:0});if(D)replay(v);}
+addEventListener("hashchange",route);
+document.addEventListener("keydown",e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openPal();return}
+  if(e.target.matches("input,textarea,select"))return;
+  const n=+e.key;if(n>=1&&n<=VIEWS.length)location.hash=VIEWS[n-1];
+});
+
+/* ---------- data ---------- */
+async function load(){
+  try{D=await (await fetch("data.json")).json();}catch(e){$("#dataState").textContent="data: failed";return}
+  $("#dataDot").classList.add("on");$("#dataState").textContent="data: real results";
+  renderOverview();renderEvents();renderRQ2();renderStrategy();renderMoney();renderPipeline();route();
+  ensureHeadlines().then(()=>{renderTape();$("#dataState").textContent="16,039 headlines analysed";});
+}
+let hlPromise=null;
+function ensureHeadlines(){if(!hlPromise)hlPromise=fetch("headlines.json").then(r=>r.json()).then(o=>{AGG=o.counts.map(r=>({tk:r[0],dt:r[1],tp:r[2],n:r[3]}));H=o.sample.map(r=>({tk:r[0],dt:r[1],tp:r[2],t:r[3],ld:r[4]}));initNewsControls();return H}).catch(()=>{H=[];return H});return hlPromise}
+
+/* ---------- overview ---------- */
+function renderOverview(){
+  const m=D.meta, main=D.splits.filter(s=>s.group==="all events"&&s.control==="same_ticker");
+  const ar=main.find(s=>s.outcome==="abs_ar0"), vr=main.find(s=>s.outcome==="vol_ratio0");
+  $("#kpis").innerHTML=[
+    [m.headlines.toLocaleString(),"Arabic headlines",`${m.tickers} EGX100 tickers · ${m.period}`],
+    [m.matched.toLocaleString(),"matched news events",`${m.events.toLocaleString()} company-news days, ${m.priced} priced stocks`],
+    ["+"+(ar.diff*100).toFixed(2)+" pp","|abnormal return|, news vs no-news",`${pct(ar.treated)} vs ${pct(ar.control_mean)}, p < 0.001`],
+    ["+"+vr.diff.toFixed(2),"volume ratio gap (× 60-day median)",`${vr.treated.toFixed(2)} vs ${vr.control_mean.toFixed(2)} of 60-day median`]
+  ].map(([v,l,s])=>`<div class="card kpi"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div><div class="s">${esc(s)}</div></div>`).join("");
+  const g=[
+    ["RQ1","Do company news matter on EGX?","Yes, but","good","Larger moves and more volume on news days; volume peaks on day 0. But most of the move comes before day 0 and reverses afterwards.",100,"#events"],
+    ["RQ2","Does sentiment matter, and which route?","Null result","bad","Only 1 of 9 in-sample tests survives a Holm correction, and out of sample no route beats the no-signal baseline in any window.",100,"#rq2"],
+    ["RQ3","Can a strategy make money after costs?","No","bad","Every row loses money at a 0.6% round-trip cost; the best loses 0.48% per trade. Best gross edge ≈ +0.12%.",100,"#strategy"]];
+  $("#gates").innerHTML=g.map(([n,q,a,c,t,w,h])=>`<a class="card gate hl" href="${h}" style="text-decoration:none;color:inherit"><div class="row"><span class="num">${n}</span><span class="sp"></span><span class="pill ${c}">${c==="good"?"✓ differs":c==="warn"?"◐ partial":"✗ null result"}</span></div><div class="q">${esc(q)}</div><div class="ans" style="color:var(--${c==="good"?"good":c==="warn"?"warn":"bad"})">${esc(a)}</div><p style="color:var(--mute);margin:8px 0 0;font-size:13px">${esc(t)}</p><div class="bar"><i style="width:${w}%"></i></div></a>`).join("");
+  // split chart
+  const dims=[["liquidity","Liquidity"],["topic","Topic"],["float","Float"],["deval","Devaluation"]];
+  $("#splitSeg").innerHTML=dims.map((d,i)=>`<button data-d="${d[0]}" class="${i?"":"on"}">${d[1]}</button>`).join("");
+  $("#splitSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;$$("#splitSeg button").forEach(x=>x.classList.toggle("on",x===b));splitChart(b.dataset.d)};
+  splitChart("liquidity");
+  // tiles
+  const cv=D.coverage.slice().sort((a,b)=>a.ticker.localeCompare(b.ticker));
+  $("#tiles").innerHTML=cv.map(c=>{const z=c.zero_ret_share??0;const col=z>.5?"rgba(255,107,122,.28)":`rgba(61,139,255,${(.08+.55*(1-Math.min(z/.5,1))).toFixed(2)})`;
+    return `<div class="tile" style="background:${col};animation-delay:${(cv.indexOf(c)*12)}ms" data-tip="${esc(c.ticker)} · ${c.n_days} days · zero-return ${(z*100).toFixed(0)}% · median turnover ${(c.median_turnover_egp/1e6||0).toFixed(1)}m EGP">${esc(c.ticker)}</div>`}).join("");
+  $("#missing").textContent="Still missing price files: "+m.missing.join(", ");
+}
+function splitChart(dim){
+  const rows=D.splits.filter(s=>s.control==="same_ticker"&&s.outcome==="abs_ar0"&&s.group.startsWith(dim+":"))
+    .map(s=>({g:s.group.split(":")[1].trim(),d:s.diff*100,lo:(s.diff-1.96*s.se)*100,hi:(s.diff+1.96*s.se)*100,n:s.n,p:s.p}));
+  rows.sort((a,b)=>b.d-a.d);
+  const W=560,rh=30,H=rows.length*rh+30,L=170,max=Math.max(1,...rows.map(r=>r.hi));const x=v=>L+(W-L-40)*v/max;
+  let s=`<svg viewBox="0 0 ${W} ${H}">`;
+  [0,.25,.5,.75,1].forEach(f=>{const v=max*f;s+=`<line x1="${x(v)}" x2="${x(v)}" y1="4" y2="${H-22}" stroke="#1a2a48"/><text x="${x(v)}" y="${H-6}" fill="#56688a" font-size="10" font-family="JetBrains Mono" text-anchor="middle">${v.toFixed(2)}</text>`});
+  rows.forEach((r,i)=>{const y=8+i*rh;const lab=TOPIC_NAMES[r.g]||r.g;
+    s+=`<g data-tip="${esc(lab)}: +${r.d.toFixed(2)} pp, 95% [${r.lo.toFixed(2)}, ${r.hi.toFixed(2)}], n=${r.n}, p=${r.p<.001?"<0.001":r.p.toFixed(3)}"><rect x="0" y="${y-2}" width="${W}" height="${rh-4}" fill="transparent"/><text x="${L-10}" y="${y+14}" text-anchor="end" fill="#c9d6ee" font-size="12">${esc(lab)}</text><rect class="gx" style="animation-delay:${i*90}ms" x="${L}" y="${y+4}" width="${Math.max(1,x(r.d)-L)}" height="12" rx="3" fill="${r.p<.05?"#3d8bff":"#2a3c60"}"/><line x1="${x(Math.max(0,r.lo))}" x2="${x(r.hi)}" y1="${y+10}" y2="${y+10}" stroke="#8ec5ff" stroke-width="1.4"/><text x="${x(r.hi)+6}" y="${y+14}" fill="#8396b8" font-size="10" font-family="JetBrains Mono">${r.d.toFixed(2)}</text></g>`});
+  $("#splitChart").innerHTML=s+"</svg>";
+}
+
+/* ---------- events ---------- */
+const ev={m:"ar",c:"same_ticker",sel:[-5,-1],anim:true};
+function renderEvents(){
+  $("#evMeasure").onclick=e=>{const b=e.target.closest("button");if(!b)return;ev.m=b.dataset.m;ev.anim=true;$$("#evMeasure button").forEach(x=>x.classList.toggle("on",x===b));drawEv()};
+  $("#evCtrl").onclick=e=>{const b=e.target.closest("button");if(!b)return;ev.c=b.dataset.c;ev.anim=true;$$("#evCtrl button").forEach(x=>x.classList.toggle("on",x===b));drawEv()};
+  $$("[data-win]").forEach(b=>b.onclick=()=>{ev.sel=b.dataset.win.split(",").map(Number);ev.anim=false;drawEv()});
+  const att=D.attention;
+  $("#attTab").innerHTML="<tr><th>Group</th><th>Measure</th><th>n</th><th>Gap (pp)</th><th>t</th></tr>"+att.map(a=>`<tr><td>${esc((a.group||"").replace("topic=","").replace(/_/g," "))}</td><td class="mono" style="font-size:11px">${esc(a.measure.includes("pre_car5")?"|CAR −5…−1|":"|AR day −1|")}</td><td class="n">${a.n}</td><td class="n" style="color:${a.p<.05?"var(--warn)":"var(--dim)"}">${(a.diff*100).toFixed(2)}</td><td class="n">${a.t.toFixed(1)}</td></tr>`).join("");
+  $("#evRead").innerHTML=`<p>News days carry a clear reaction: day-0 abnormal return is <b style="color:var(--fg)">+0.31 pp</b> above matched days (t = 7.4) and volume peaks the same day (+0.21 log points, ≈24% more).</p><p>But the gap <b style="color:var(--warn)">builds up before</b> the news (+0.80 pp over days −5…−1) and <b style="color:var(--bad)">reverses after</b> (−1.10 pp over days 1…21). Two readings fit: agencies write about stocks that already moved, or information leaks and partly reverses.</p><p class="note">Equal-weighted sample index as the market; many daily tests, so read the shape, not single days.</p>`;
+  drawEv();
+}
+function drawEv(){
+  const rows=D.profile[`${ev.m}_${ev.c}`];const scale=ev.m==="ar"?100:1;const unit=ev.m==="ar"?"pp":"log pts";
+  const W=900,H=330,L=54,R=20,T=20,B=40;const n=rows.length;const bw=(W-L-R)/n;
+  let cum=0;const cs=rows.map(r=>cum+=r.v*scale);
+  const vals=rows.map(r=>r.v*scale).concat(ev.m==="ar"?cs:[]);const lo=Math.min(0,...vals),hi=Math.max(0,...vals);const pad=(hi-lo)*.12;
+  const y=v=>T+(H-T-B)*(1-(v-(lo-pad))/((hi+pad)-(lo-pad)));
+  const [a,b]=[Math.min(...ev.sel),Math.max(...ev.sel)];
+  let s=`<svg viewBox="0 0 ${W} ${H}" id="evSvg" style="touch-action:none;cursor:crosshair">`;
+  const ticks=5;for(let i=0;i<=ticks;i++){const v=(lo-pad)+(hi-lo+2*pad)*i/ticks;s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#14223d"/><text x="${L-8}" y="${y(v)+3}" fill="#56688a" font-size="10" font-family="JetBrains Mono" text-anchor="end">${v.toFixed(ev.m==="ar"?2:2)}</text>`}
+  const ia=rows.findIndex(r=>r.d===a),ib=rows.findIndex(r=>r.d===b);
+  if(ia>=0&&ib>=0)s+=`<rect x="${L+ia*bw}" y="${T}" width="${(ib-ia+1)*bw}" height="${H-T-B}" fill="rgba(61,139,255,.08)" stroke="rgba(61,139,255,.4)" stroke-dasharray="4 4"/>`;
+  const z=rows.findIndex(r=>r.d===0);s+=`<line x1="${L+(z+.5)*bw}" x2="${L+(z+.5)*bw}" y1="${T}" y2="${H-B}" stroke="#ffc14d" stroke-opacity=".5" stroke-dasharray="3 4"/><text x="${L+(z+.5)*bw+5}" y="${T+10}" fill="#ffc14d" font-size="10" font-family="JetBrains Mono">news day</text>`;
+  s+=`<line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="#2b3f66"/>`;
+  rows.forEach((r,i)=>{const v=r.v*scale;const sig=r.p<.05;const col=v>=0?(sig?"#3d8bff":"#22365e"):(sig?"#ff6b7a":"#4a2632");
+    s+=`<rect class="evb ${ev.anim?"gy":""}" style="transform-origin:center ${v>=0?"bottom":"top"};animation-delay:${i*28}ms" data-i="${i}" x="${L+i*bw+bw*.16}" y="${Math.min(y(v),y(0))}" width="${bw*.68}" height="${Math.max(1,Math.abs(y(v)-y(0)))}" rx="2" fill="${col}" data-tip="day ${r.d}: ${sgn(v,3)} ${unit}, t=${r.t.toFixed(2)}, p=${r.p.toFixed(3)}"/>`;
+    s+=`<text x="${L+(i+.5)*bw}" y="${H-B+16}" fill="#56688a" font-size="10" font-family="JetBrains Mono" text-anchor="middle">${r.d}</text>`});
+  if(ev.m==="ar")s+=`<polyline ${ev.anim?'class="draw" pathLength="1"':""} points="${cs.map((c,i)=>`${L+(i+.5)*bw},${y(c)}`).join(" ")}" fill="none" stroke="#2fd8c0" stroke-width="2.2" style="filter:drop-shadow(0 0 6px rgba(47,216,192,.6))"/><text x="${W-R}" y="${y(cs[n-1])-8}" fill="#2fd8c0" font-size="10" font-family="JetBrains Mono" text-anchor="end">running sum ${sgn(cs[n-1])}</text>`;
+  s+=`<text x="${L}" y="${H-6}" fill="#56688a" font-size="10" font-family="JetBrains Mono">trading days relative to the news</text></svg>`;
+  $("#evChart").innerHTML=s;
+  const pick=rows.filter(r=>r.d>=a&&r.d<=b);const sum=pick.reduce((t,r)=>t+r.v*scale,0);const sig=pick.filter(r=>r.p<.05).length;
+  $("#evSel").innerHTML=`<div class="kpi"><div class="v" style="color:${sum>=0?"var(--acc2)":"var(--bad)"}">${sgn(sum,ev.m==="ar"?2:3)} ${unit}</div><div class="l">sum over days ${a} to ${b}</div></div><div class="kpi"><div class="v">${sig}/${pick.length}</div><div class="l">days significant at 5%</div></div><div class="kpi"><div class="v">${ev.c==="same_ticker"?"11,460":"12,154"}</div><div class="l">events in this comparison</div></div>`;
+  // drag select: move a highlight rect live, commit on release
+  const svg=$("#evSvg");let st=null,cur=null;
+  const idxAt=e2=>{const r=svg.getBoundingClientRect();const x=(e2.clientX-r.left)/r.width*W;return Math.max(0,Math.min(n-1,Math.floor((x-L)/bw)))};
+  const ghost=document.createElementNS("http://www.w3.org/2000/svg","rect");ghost.setAttribute("y",T);ghost.setAttribute("height",H-T-B);ghost.setAttribute("fill","rgba(142,197,255,.14)");ghost.setAttribute("pointer-events","none");
+  svg.onpointerdown=e=>{st=cur=idxAt(e);svg.setPointerCapture(e.pointerId);svg.appendChild(ghost);upd()};
+  const upd=()=>{const a1=Math.min(st,cur),b1=Math.max(st,cur);ghost.setAttribute("x",L+a1*bw);ghost.setAttribute("width",(b1-a1+1)*bw)};
+  svg.onpointermove=e=>{if(st===null)return;cur=idxAt(e);upd()};
+  svg.onpointerup=()=>{if(st===null)return;ev.sel=[rows[st].d,rows[cur].d];st=null;ev.anim=false;drawEv()};
+}
+
+/* ---------- RQ2 ---------- */
+function renderRQ2(){
+  const r=D.rq2.oos;const W=560,H=250,L=150;const lo=.54,hi=.57;const x=v=>L+(W-L-50)*(v-lo)/(hi-lo);
+  const col={"No signal":"#56688a","A native Arabic":"#3d8bff","M mix":"#2fd8c0","B translated":"#b78cff"};
+  let s=`<svg viewBox="0 0 ${W} ${H}">`;
+  [.54,.55,.56,.57].forEach(v=>{s+=`<line x1="${x(v)}" x2="${x(v)}" y1="10" y2="${H-26}" stroke="#14223d"/><text x="${x(v)}" y="${H-8}" fill="#56688a" font-size="10" font-family="JetBrains Mono" text-anchor="middle">${v.toFixed(2)}</text>`});
+  r.forEach((o,i)=>{const yy=20+i*52;s+=`<g data-tip="${esc(o.route)}: accuracy ${o.acc.toFixed(3)}${o.mcc!=null?", MCC "+o.mcc.toFixed(3):""}"><text x="${L-10}" y="${yy+16}" fill="#c9d6ee" font-size="12" text-anchor="end">${esc(o.route)}</text><rect class="gx" style="animation-delay:${i*160}ms" x="${x(lo)}" y="${yy+4}" width="${x(o.acc)-x(lo)}" height="18" rx="4" fill="${col[o.route]}"/><text x="${x(o.acc)+6}" y="${yy+17}" fill="#e7eefa" font-size="11" font-family="JetBrains Mono">${o.acc.toFixed(3)}</text></g>`});
+  s+=`<line x1="${x(.562)}" x2="${x(.562)}" y1="10" y2="${H-26}" stroke="#ffc14d" stroke-dasharray="5 4"/><text x="${x(.562)-4}" y="12" fill="#ffc14d" font-size="10" text-anchor="end" font-family="JetBrains Mono">no-signal 0.562</text></svg>`;
+  $("#oosChart").innerHTML=s;
+  $("#rq2txt").textContent="Uncorrected in-sample regressions suggest an association (5 of 9 at 5% before correction, only 1 of 9 after a Holm correction), and a walk-forward model trained only on the past cannot use them: no route beats the no-signal baseline in any window, and paired tests find no difference between the routes (all p > 0.13). The cleanest remaining test of the language question is the comparison against hand-labelled headlines.";
+}
+
+/* ---------- strategy ---------- */
+let stAnim=true;
+function renderStrategy(){
+  const rows=D.rq3.best.map(r=>({...r,gross:r.net+D.rq3.cost}));
+  const cols=["#2fd8c0","#3d8bff","#b78cff"];
+  const draw=()=>{const c=+$("#cost").value/10000;$("#costV").textContent=(c*100).toFixed(2)+"%";
+    $("#stratCards").innerHTML=rows.map((r,i)=>{const net=r.gross-c;const eq=Math.pow(1+net,100)-1;return `<div class="card kpi noanim" style="border-top:3px solid ${cols[i]}"><div class="l">${esc(r.route)} ${esc(r.variant)} · days ${esc(r.window.replace("_","–"))} · n=${r.n.toLocaleString()}</div><div class="v" style="color:${net>=0?"var(--good)":"var(--bad)"}">${sgn(net*100,2)}%</div><div class="s">per trade net · gross ${sgn(r.gross*100,2)}% · 100 trades ${sgn(eq*100,1)}%</div><div class="s">break-even cost ${(r.gross*100).toFixed(2)}%</div></div>`}).join("");
+    // chart net vs cost
+    const W=900,H=260,L=54,R=20,T=16,B=36;const xm=1,ymin=-1,ymax=.4;const X=v=>L+(W-L-R)*v/xm,Y=v=>T+(H-T-B)*(1-(v-ymin)/(ymax-ymin));
+    let s=`<svg viewBox="0 0 ${W} ${H}">`;
+    for(let v=0;v<=1.0001;v+=.2)s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}" stroke="#14223d"/><text x="${X(v)}" y="${H-B+16}" fill="#56688a" font-size="10" text-anchor="middle" font-family="JetBrains Mono">${v.toFixed(1)}%</text>`;
+    [-1,-.6,-.2,.2].forEach(v=>s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#14223d"/><text x="${L-8}" y="${Y(v)+3}" fill="#56688a" font-size="10" text-anchor="end" font-family="JetBrains Mono">${v.toFixed(1)}%</text>`);
+    s+=`<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#34d399" stroke-opacity=".5"/><text x="${W-R}" y="${Y(0)-5}" fill="#34d399" font-size="10" text-anchor="end" font-family="JetBrains Mono">break-even</text>`;
+    s+=`<rect x="${X(0)}" y="${T}" width="${X(rows[0].gross*100)-X(0)}" height="${H-T-B}" fill="rgba(52,211,153,.06)"/>`;
+    rows.forEach((r,i)=>{s+=`<line ${stAnim?'class="draw" pathLength="1"':""} x1="${X(0)}" y1="${Y(r.gross*100)}" x2="${X(1)}" y2="${Y(r.gross*100-1)}" stroke="${cols[i]}" stroke-width="2"/>`});
+    s+=`<line x1="${X(c*100)}" x2="${X(c*100)}" y1="${T}" y2="${H-B}" stroke="#ffc14d" stroke-width="1.5"/><text x="${X(c*100)+5}" y="${T+10}" fill="#ffc14d" font-size="10" font-family="JetBrains Mono">your cost ${(c*100).toFixed(2)}%</text>`;
+    s+=`<line x1="${X(.6)}" x2="${X(.6)}" y1="${T}" y2="${H-B}" stroke="#8396b8" stroke-dasharray="3 4"/><text x="${X(.6)+5}" y="${H-B-6}" fill="#8396b8" font-size="10" font-family="JetBrains Mono">thesis assumption 0.60%</text>`;
+    s+=`<text x="${L}" y="${H-4}" fill="#56688a" font-size="10" font-family="JetBrains Mono">round-trip cost → net return per trade</text></svg>`;
+    $("#stratChart").innerHTML=s;};
+  $("#cost").oninput=()=>{stAnim=false;draw()};window.redrawStrat=()=>{stAnim=true;draw();stAnim=false};redrawStrat();
+}
+
+
+/* ---------- how to make money ---------- */
+let mH="h2";
+function renderMoney(){
+  const dl=D.delay;if(!dl)return;const cols={A:"#3d8bff",B:"#b78cff",M:"#2fd8c0"};const nm={A:"A · native",B:"B · translated",M:"M · mix"};
+  const draw=()=>{const k=+$("#mDay").value,day=dl.days[k],c=+$("#mCost").value/100;
+    $("#mDayV").textContent="day "+(day>0?"+":"")+day;$("#mCostV").textContent=c.toFixed(2)+"%";
+    $("#mCards").innerHTML=["A","B","M"].map(r=>{const g=dl[mH][r][k],net=g-c;return `<div class="card kpi noanim" style="border-top:3px solid ${cols[r]}"><div class="l">route ${nm[r]} · enter day ${day>0?"+":""}${day}${day<0?" (hypothetical)":""}</div><div class="v" style="color:${net>=0?"var(--good)":"var(--bad)"}">${sgn(net,2)}%</div><div class="s">per trade after costs · gross ${sgn(g,2)}%</div></div>`}).join("");
+    const W=900,H=280,L=54,R=20,T=16,B=40,n=dl.days.length,bw=(W-L-R)/n;const vals=[].concat(...["A","B","M"].map(r=>dl[mH][r]));const lo=Math.min(-.15,...vals),hi=Math.max(.75,...vals,c+.05);
+    const Y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));let s=`<svg viewBox="0 0 ${W} ${H}">`;
+    [-.2,0,.2,.4,.6].forEach(v=>{if(v<lo||v>hi)return;s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#14223d"/><text x="${L-8}" y="${Y(v)+3}" fill="#56688a" font-size="10" text-anchor="end" font-family="JetBrains Mono">${v.toFixed(1)}%</text>`});
+    s+=`<rect x="${L}" y="${T}" width="${bw*dl.days.indexOf(0)}" height="${H-T-B}" fill="rgba(255,193,77,.05)"/><text x="${L+6}" y="${T+12}" fill="#8396b8" font-size="10" font-family="JetBrains Mono">before publication: hypothetical</text>`;
+    s+=`<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#2b3f66"/><line x1="${L}" x2="${W-R}" y1="${Y(c)}" y2="${Y(c)}" stroke="#34d399" stroke-width="1.5"/><text x="${W-R}" y="${Y(c)-5}" fill="#34d399" font-size="10" text-anchor="end" font-family="JetBrains Mono">break-even at ${c.toFixed(2)}% cost</text>`;
+    ["A","B","M"].forEach((r,j)=>{dl[mH][r].forEach((v,i)=>{const x=L+i*bw+bw*(.14+j*.24);s+=`<rect x="${x}" y="${Math.min(Y(v),Y(0))}" width="${bw*.22}" height="${Math.max(1,Math.abs(Y(v)-Y(0)))}" rx="2" fill="${cols[r]}" opacity="${i===k?1:.45}" data-tip="route ${nm[r]}, enter day ${dl.days[i]}: ${sgn(v,3)}% gross"/>`})});
+    s+=`<rect x="${L+k*bw+1}" y="${T}" width="${bw-2}" height="${H-T-B}" fill="none" stroke="#ffc14d" stroke-dasharray="4 4"/>`;
+    dl.days.forEach((d0,i)=>s+=`<text x="${L+(i+.5)*bw}" y="${H-B+16}" fill="#56688a" font-size="10" text-anchor="middle" font-family="JetBrains Mono">${d0}</text>`);
+    s+=`<text x="${L}" y="${H-6}" fill="#56688a" font-size="10" font-family="JetBrains Mono">entry at close of trading day (0 = news day) → gross return per trade</text></svg>`;$("#mChart").innerHTML=s};
+  $("#mDay").oninput=draw;$("#mCost").oninput=draw;$("#mHold").onclick=e=>{const b=e.target.closest("button");if(!b)return;mH=b.dataset.h;$$("#mHold button").forEach(x=>x.classList.toggle("on",x===b));draw()};draw();
+}
+
+/* ---------- pipeline ---------- */
+function renderPipeline(){
+  const P=[["01_prepare_events.py","Clean and date the news","Strip page furniture, drop duplicates, flag market digests, map each article to its first tradable EGX session (Sun–Thu, 14:30 close), tag topics.","headlines → events.csv"],
+  ["02_download_prices.py","Prices and volume","Yahoo Finance .CA tickers; coverage report flags thin trading and stale runs.","→ prices/, price_coverage.csv"],
+  ["03_build_panel.py","Market model panel","Equal-weighted index, market model on days −250…−30, abnormal returns and abnormal volume, ±25% cap.","→ panel.parquet"],
+  ["04_news_vs_nonews.py","RQ1 core test","Up to three matched no-news days per event (same stock, volatility, turnover), two-way clustered SE, splits.","→ news_vs_nonews_main.csv"],
+  ["05_translate_and_score.py","Two routes, same text","Route A: CAMeLBERT sentiment. Route B: opus-mt-ar-en, then FinBERT. Resumable, GPU or CPU.","→ scores.csv"],
+  ["06_evaluate_labels.py","Against human labels","Accuracy, macro-F1, MCC and Cohen’s κ on ~800 hand labels. Pending labels.","→ label_eval.csv"],
+  ["07_sentiment_event_study.py","RQ2 gate and walk-forward","CAR on standardised scores, then purged and embargoed walk-forward with bootstrap route comparison.","→ walk_forward.csv"],
+  ["08_event_profile.py","Day-by-day profile","Treated minus matched AR and AV for days −5…+21, attention check by topic.","→ event_profile.csv"],
+  ["09_strategy_test.py","RQ3 after costs","Long-short and long-only at |z| ≥ 0.5, entry at the close of the news day, 0.6% round trip.","→ strategy_results.csv"]];
+  $("#pipe").innerHTML=P.map((p,i)=>`<div class="pnode"><div class="row"><span class="f">${esc(p[0])}</span><span class="sp"></span><span class="pill ${i===5?"warn":"good"}">${i===5?"waiting":"run"}</span></div><h3 style="margin-top:8px">${esc(p[1])}</h3><p>${esc(p[2])}</p><div class="io">${esc(p[3])}</div></div>`).join("");
+}
+
+/* ---------- tape ---------- */
+function renderTape(){const pick=[];for(let i=0;i<40;i++){pick.push(H[(i*397+11)%H.length])}const html=pick.map(h=>`<span><b>${esc(h.tk)}</b>${esc(h.t)}</span>`).join("");$("#tape").innerHTML=html+html;}
+
+/* ---------- news ---------- */
+const nf={q:"",tk:"",yr:"",tp:new Set()};let newsInit=false,nShown=150,filtered=[];
+function initNewsControls(){
+  if(newsInit)return;newsInit=true;
+  const tks=[...new Set(AGG.map(h=>h.tk))].sort();$("#tkSel").innerHTML+=tks.map(t=>`<option>${esc(t)}</option>`).join("");
+  const yrs=[...new Set(AGG.map(h=>h.dt.slice(0,4)))].sort();$("#yrSel").innerHTML+=yrs.map(t=>`<option>${esc(t)}</option>`).join("");
+  let to;$("#q").oninput=e=>{clearTimeout(to);to=setTimeout(()=>{nf.q=e.target.value.trim();nShown=150;renderNews()},180)};
+  $("#tkSel").onchange=e=>{nf.tk=e.target.value;nShown=150;renderNews()};$("#yrSel").onchange=e=>{nf.yr=e.target.value;nShown=150;renderNews()};
+  $("#hlList").addEventListener("scroll",e=>{const el=e.target;if(el.scrollTop+el.clientHeight>el.scrollHeight-200&&nShown<filtered.length){nShown+=150;renderList()}});
+}
+function renderNews(){
+  if(!H)return;
+  const q=nf.q.toLowerCase();
+  const base=H.filter(h=>(!nf.tk||h.tk===nf.tk)&&(!nf.yr||h.dt.startsWith(nf.yr))&&(!q||h.t.includes(nf.q)||h.ld.includes(nf.q)||h.tk.toLowerCase()===q));
+  const src=q?base.map(h=>({...h,n:1})):AGG.filter(h=>(!nf.tk||h.tk===nf.tk)&&(!nf.yr||h.dt.startsWith(nf.yr)));const cnt={};src.forEach(h=>cnt[h.tp]=(cnt[h.tp]||0)+h.n);const sel=src.filter(h=>!nf.tp.size||nf.tp.has(h.tp));
+  $("#topicChips").innerHTML=Object.keys(TOPIC_NAMES).map(k=>`<span class="chip ${nf.tp.has(k)?"on":""}" data-k="${k}">${TOPIC_NAMES[k]}<b>${(cnt[k]||0).toLocaleString()}</b></span>`).join("");
+  $("#topicChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;const k=c.dataset.k;nf.tp.has(k)?nf.tp.delete(k):nf.tp.add(k);nShown=150;renderNews()};
+  filtered=base.filter(h=>!nf.tp.size||nf.tp.has(h.tp));
+  $("#hlCount").textContent=q?`${filtered.length} matches in sample`:`${sel.reduce((t,h)=>t+h.n,0).toLocaleString()} headlines · ${filtered.length} in sample`;
+  // histogram by month
+  const mm={};sel.forEach(h=>{const k=h.dt.slice(0,7);mm[k]=(mm[k]||0)+h.n});
+  const months=[];for(let y=2020;y<=2026;y++)for(let m=1;m<=12;m++){const k=`${y}-${String(m).padStart(2,"0")}`;if(k>"2026-10")break;months.push(k)}
+  const mx=Math.max(1,...months.map(k=>mm[k]||0));const W=900,Hh=90,bw=(W-10)/months.length;
+  let s=`<svg viewBox="0 0 ${W} ${Hh}">`;months.forEach((k,i)=>{const v=mm[k]||0;const h=(Hh-20)*v/mx;s+=`<rect x="${5+i*bw}" y="${Hh-16-h}" width="${bw*.8}" height="${h}" fill="${k.endsWith("-01")?"#5a9cff":"#2c5bb8"}" data-tip="${k}: ${v} headlines"/>`;if(k.endsWith("-01"))s+=`<text x="${5+i*bw}" y="${Hh-3}" fill="#56688a" font-size="10" font-family="JetBrains Mono">${k.slice(0,4)}</text>`});
+  $("#histo").innerHTML=s+"</svg>";
+  renderList();
+}
+function renderList(){
+  $("#hlList").innerHTML=filtered.slice(0,nShown).map((h,i)=>`<div class="hrow"><div class="meta"><span class="tk">${esc(h.tk)}</span><span>${esc(h.dt)}</span><span class="tp">${esc(TOPIC_NAMES[h.tp]||h.tp)}</span></div><div style="min-width:0"><div class="t">${esc(h.t)}</div>${h.ld?`<div class="ld">${esc(h.ld)}…</div>`:""}</div></div>`).join("")||`<div class="note">No headline in the sample matches.</div>`;
+}
+
+/* ---------- command palette ---------- */
+const CMDS=[...VIEWS.map((v,i)=>({t:"Go to "+$(`#nav a[data-v="${v}"]`).textContent.replace(/\d$/,"").trim(),k:String(i+1),run:()=>location.hash=v})),
+ {t:"Show the pre-news run-up",k:"⌁",run:()=>{location.hash="events";ev.sel=[-5,-1];drawEv()}},
+ {t:"Set cost to break-even",k:"$",run:()=>{location.hash="strategy";$("#cost").value=12;$("#cost").oninput()}}];
+let palIdx=0;
+function openPal(){$("#pal").hidden=false;$("#palIn").value="";palIdx=0;drawPal();$("#palIn").focus()}
+function drawPal(){const q=$("#palIn").value.toLowerCase();const it=CMDS.filter(c=>c.t.toLowerCase().includes(q));palIdx=Math.min(palIdx,Math.max(0,it.length-1));$("#palList").innerHTML=it.map((c,i)=>`<div class="pal-it ${i===palIdx?"on":""}" data-i="${CMDS.indexOf(c)}">${esc(c.t)}<small>${esc(c.k)}</small></div>`).join("");}
+$("#palIn").oninput=()=>{palIdx=0;drawPal()};
+$("#palIn").onkeydown=e=>{const it=$$(".pal-it");if(e.key==="ArrowDown"){palIdx=Math.min(palIdx+1,it.length-1);drawPal();e.preventDefault()}else if(e.key==="ArrowUp"){palIdx=Math.max(0,palIdx-1);drawPal();e.preventDefault()}else if(e.key==="Enter"&&it[palIdx]){$("#pal").hidden=true;CMDS[+it[palIdx].dataset.i].run()}else if(e.key==="Escape")$("#pal").hidden=true};
+$("#palList").onclick=e=>{const d=e.target.closest(".pal-it");if(d){$("#pal").hidden=true;CMDS[+d.dataset.i].run()}};
+$("#pal").onclick=e=>{if(e.target.id==="pal")$("#pal").hidden=true};
+$("#palBtn").onclick=openPal;
+
+const TOUR=[
+ ["overview","The question","Same Arabic headline, two ways to read it: natively (route A) or translated into English for FinBERT (route B). Three gated research questions; each only matters if the one before holds."],
+ ["overview","Three gates, honest answers","RQ1: news days differ, but most of the move comes before the news. RQ2: null, no out-of-sample skill. RQ3: null after costs."],
+ ["events","RQ1: the shape of a news day","Day 0 is +0.31 pp above matched days with a volume spike. But look left of the yellow line: a run-up of +0.80 pp before the news, then a −1.10 pp reversal."],
+ ["events","News follows price","The attention table shows the pre-news gap is largest for price-commentary articles, which are written after a move. Agencies often report what already happened."],
+ ["rq2","RQ2: the route race","All three routes sit under the no-signal baseline out of sample, with MCC below zero. Uncorrected in-sample significance does not survive: RQ2 is a null."],
+ ["strategy","RQ3: costs kill the edge","Best gross edge ≈ +0.12% per trade. Drag the cost: nothing breaks even above about 0.12% round trip, far below the 0.6% assumed."],
+ ["news","The raw material","16,039 Mubasher headlines, topic-tagged with the thesis rules. The chart covers all of them; the list shows the labelling sample."],
+ ["pipeline","Reproducible","Nine scripts from raw headline to verdict, with a demo mode that plants effects and checks they are recovered. Next: hand labels, missing tickers, cost check."]];
+let tI=0;
+function tour(i){tI=Math.max(0,Math.min(TOUR.length-1,i));const [v,h,p]=TOUR[tI];location.hash=v;$("#tour").hidden=false;$("#tourN").textContent=`${tI+1} / ${TOUR.length}`;$("#tourH").textContent=h;$("#tourP").textContent=p;$("#tourNext").textContent=tI===TOUR.length-1?"Finish":"Next →";if(v==="events"){ev.sel=tI===2?[-5,-1]:[0,0];if(D)drawEv()}if(v==="strategy"&&D){$("#cost").value=60;$("#cost").oninput()}}
+$("#tourBtn").onclick=()=>tour(0);$("#tourX").onclick=()=>$("#tour").hidden=true;$("#tourPrev").onclick=()=>tour(tI-1);
+$("#tourNext").onclick=()=>{if(tI===TOUR.length-1){$("#tour").hidden=true}else tour(tI+1)};
+document.addEventListener("keydown",e=>{if($("#tour").hidden||e.target.matches("input,textarea,select"))return;if(e.key==="ArrowRight"){tour(tI+1);e.stopImmediatePropagation()}if(e.key==="ArrowLeft"){tour(tI-1)}if(e.key==="Escape")$("#tour").hidden=true},true);
+CMDS.push({t:"Start presentation",k:"▶",run:()=>tour(0)});
+
+/* ===== cinematic engine ===== */
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function countUp(el){const txt=el.dataset.final||el.textContent;el.dataset.final=txt;const m=txt.match(/[\d,]*\.?\d+/);if(!m||RM)return;const raw=m[0],dec=(raw.split(".")[1]||"").length,num=parseFloat(raw.replace(/,/g,"")),comma=raw.includes(",");const pre=txt.slice(0,m.index),post=txt.slice(m.index+raw.length);const t0=performance.now(),dur=1300;
+  const f=t=>{const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,4),v=num*e;let str=dec?v.toFixed(dec):Math.round(v).toString();if(comma)str=Number(str).toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec});el.textContent=pre+str+post;if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function replay(v){
+  const root=$("#v-"+v);
+  if(v==="overview"){renderOverview();const on=$("#splitSeg button.on");}
+  if(v==="events"){ev.anim=true;drawEv();}
+  if(v==="rq2")renderRQ2();
+  if(v==="strategy")redrawStrat();
+  if(v==="pipeline")litPipe();
+  setTimeout(()=>root.querySelectorAll(".kpi .v").forEach(countUp),60);
+}
+function litPipe(){const n=$$(".pnode");n.forEach(x=>x.classList.remove("lit"));n.forEach((x,i)=>setTimeout(()=>x.classList.add("lit"),250+i*260));}
+/* network background */
+(function(){const c=$("#net"),g=c.getContext("2d");let W,H,P=[];const dpr=Math.min(2,devicePixelRatio||1);
+  function rs(){W=c.width=innerWidth*dpr;H=c.height=innerHeight*dpr;c.style.width=innerWidth+"px";c.style.height=innerHeight+"px";const n=Math.round(Math.min(90,innerWidth/16));P=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.25*dpr,vy:(Math.random()-.5)*.25*dpr,p:Math.random()*6}))}
+  rs();addEventListener("resize",rs);
+  let mx=-1e9,my=-1e9;addEventListener("pointermove",e=>{mx=e.clientX*dpr;my=e.clientY*dpr});
+  const R=130*dpr;
+  function f(t){if(!document.hidden){g.clearRect(0,0,W,H);
+    for(const a of P){a.x+=a.vx;a.y+=a.vy;if(a.x<0||a.x>W)a.vx*=-1;if(a.y<0||a.y>H)a.vy*=-1;const dm=Math.hypot(a.x-mx,a.y-my);if(dm<180*dpr){a.x+=(a.x-mx)/dm*.6;a.y+=(a.y-my)/dm*.6}}
+    for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j],d=Math.hypot(a.x-b.x,a.y-b.y);if(d<R){g.strokeStyle=`rgba(61,139,255,${(1-d/R)*.35})`;g.lineWidth=dpr*.7;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()}}
+    for(const a of P){const s=1.3+Math.sin(t/600+a.p)*.6;g.fillStyle="rgba(142,197,255,.85)";g.beginPath();g.arc(a.x,a.y,s*dpr,0,7);g.fill()}}
+    if(!RM)requestAnimationFrame(f)}
+  requestAnimationFrame(f)})();
+/* live replay stream of the dataset */
+let stI=0;function streamTick(){if(!H||!H.length)return;const h=H[(stI*733+29)%H.length];stI++;const box=$("#stream");const d=document.createElement("div");
+  const steps=[`<b>${esc(h.tk)}</b> ingest ${esc(h.dt.slice(0,10))}`,`  ↳ topic <i>${esc(h.tp)}</i>`,`  ↳ event day mapped`];d.innerHTML=steps[stI%3===0?0:stI%3===1?1:2];
+  if(stI%3===0)d.innerHTML=`<b>${esc(h.tk)}</b> ${esc(h.dt.slice(0,10))} <span class="ar" style="font-family:var(--ar)">${esc(h.t.slice(0,34))}</span>`;else if(stI%3===1)d.innerHTML=`  ↳ topic <i>${esc(h.tp)}</i> · scored by route A and route B`;else d.innerHTML=`  ↳ matched vs no-news day · ✓`;
+  box.appendChild(d);while(box.children.length>8)box.removeChild(box.firstChild)}
+setInterval(streamTick,900);
+/* boot sequence */
+async function boot(){const b=$("#boot"),L=$("#bootLog");let skip=false;b.onclick=()=>{skip=true};
+  const lines=[["mount  mubasher/headlines_clean.csv","16,039 rows"],["index  105 EGX100 tickers · 97 priced","ok"],["panel  market model −250…−30 · 11,460 matched events","ok"],["route A  CAMeL-Lab/bert-base-arabic-camelbert-da-sentiment","ready"],["route B  Helsinki-NLP/opus-mt-ar-en → ProsusAI/finbert","ready"],["verdict  RQ1 ✓   RQ2 ✗   RQ3 ✗",""]];
+  if(!RM)for(const [a,c] of lines){if(skip)break;let row="> "+a;for(let i=0;i<=row.length;i+=3){if(skip)break;L.innerHTML=L.dataset.done||"";L.innerHTML+=esc(row.slice(0,i));await wait(8)}L.dataset.done=(L.dataset.done||"")+esc("> "+a)+(c?" <b>"+esc(c)+"</b>":"")+"\n";L.innerHTML=L.dataset.done;await wait(90)}
+  $("#bootBig").classList.add("on");if(!skip&&!RM)await wait(1300);b.classList.add("gone");setTimeout(()=>b.remove(),800);
+  if(!location.hash||location.hash==="#overview"){await wait(500);if(!userTouched)startFilm(0)}}
+let userTouched=false;
+/* film mode */
+const FILM=[
+ {v:"overview",k:"Chapter 1 · The question",c:"One Arabic headline. Two ways to read it. Natively, or through translation. Does the language change what the market hears?",d:9000,act:[[2500,()=>scrollTo({top:0,behavior:"smooth"})]]},
+ {v:"overview",k:"Chapter 2 · The gates",c:"Three gated questions. News days differ, mostly before the news. Sentiment: a null out of sample. No strategy survives costs.",d:10000,act:[[600,()=>$("#gates").scrollIntoView({behavior:"smooth",block:"center"})],[3600,()=>$('#splitSeg button[data-d="topic"]').click()],[6200,()=>$('#splitSeg button[data-d="liquidity"]').click()]]},
+ {v:"events",k:"Chapter 3 · RQ1 · The news day",c:"Day zero: +0.31 pp above matched days, and volume spikes about 24%.",d:8000,act:[[2600,()=>{ev.sel=[0,0];ev.anim=false;drawEv()}]]},
+ {v:"events",k:"Chapter 4 · The twist",c:"But the move starts before the news: +0.80 pp of run-up, then a −1.10 pp reversal. News often follows price.",d:10000,act:[[400,()=>{ev.sel=[-5,-1];ev.anim=false;drawEv()}],[4600,()=>{ev.sel=[1,21];ev.anim=false;drawEv()}],[8000,()=>$("#attTab").scrollIntoView({behavior:"smooth",block:"center"})]]},
+ {v:"rq2",k:"Chapter 5 · RQ2 · The route race",c:"Native, translated, mixed. Out of sample, none beats a coin weighted to the common direction.",d:9000},
+ {v:"strategy",k:"Chapter 6 · RQ3 · Costs",c:"Best gross edge: about +0.12% per trade. Watch the cost fall. Only below 0.12% does anything break even.",d:10000,act:[[800,()=>sweepCost(100,12,4200)],[6800,()=>sweepCost(12,60,1800)]]},
+ {v:"news",k:"Chapter 7 · The raw material",c:"16,039 Arabic headlines from Mubasher, tagged by topic and mapped to a trading day. Below: the 300-headline labelling sample.",d:9000,act:[[1200,()=>typeInto($("#q"),"أرباح",()=>{nf.q="أرباح";renderNews()})],[5200,()=>{$("#q").value="";nf.q="";renderNews()}]]},
+ {v:"pipeline",k:"Chapter 8 · Reproducible",c:"Nine scripts from headline to verdict. Next: hand labels, the missing tickers, a real cost check.",d:9000}];
+let fI=0,fTimers=[],fPlaying=false,fStart=0,fRAF=0;
+$("#chap").innerHTML=FILM.map((_,i)=>`<button data-i="${i}" title="Chapter ${i+1}"><i></i></button>`).join("");
+$("#chap").onclick=e=>{const b=e.target.closest("button");if(b)startFilm(+b.dataset.i)};
+function clearF(){fTimers.forEach(clearTimeout);fTimers=[];cancelAnimationFrame(fRAF)}
+async function typeCap(txt){const el=$("#cap");const my=++typeCap.n;el.innerHTML='<span class="cur"></span>';for(let i=1;i<=txt.length;i++){if(my!==typeCap.n)return;el.innerHTML=esc(txt.slice(0,i))+'<span class="cur"></span>';await wait(RM?0:16)}}
+typeCap.n=0;
+function startFilm(i){userTouched=true;clearF();fI=(i+FILM.length)%FILM.length;const ch=FILM[fI];document.body.classList.add("film");$("#film").hidden=false;$("#tour").hidden=true;
+  const fl=$("#flash");fl.classList.remove("go");void fl.offsetWidth;fl.classList.add("go");
+  if(location.hash.slice(1)===ch.v){replay(ch.v);scrollTo({top:0,behavior:"smooth"})}else location.hash=ch.v;
+  $("#capK").textContent=ch.k;typeCap(ch.c);$("#fT").textContent=`${fI+1} / ${FILM.length}`;
+  $$("#chap button").forEach((b,j)=>{b.classList.toggle("done",j<fI);b.querySelector("i").style.width=j<fI?"100%":"0"});
+  (ch.act||[]).forEach(([t,f])=>fTimers.push(setTimeout(f,t)));
+  fPlaying=true;$("#fPlay").textContent="❚❚ Pause";fStart=performance.now();
+  const bar=$$("#chap button")[fI].querySelector("i");
+  const tick=t=>{const k=Math.min(1,(t-fStart)/ch.d);bar.style.width=(k*100)+"%";if(k>=1){if(fI<FILM.length-1)startFilm(fI+1);else{fPlaying=false;$("#fPlay").textContent="↺ Replay"}}else fRAF=requestAnimationFrame(tick)};fRAF=requestAnimationFrame(tick)}
+function stopFilm(){clearF();fPlaying=false;document.body.classList.remove("film");$("#film").hidden=true}
+$("#fPlay").onclick=()=>{if(fPlaying){clearF();fPlaying=false;$("#fPlay").textContent="▶ Play"}else startFilm(fI===FILM.length-1&&$("#fPlay").textContent.includes("Replay")?0:fI)};
+$("#fPrev").onclick=()=>startFilm(fI-1);$("#fNext").onclick=()=>startFilm(fI+1);$("#fX").onclick=stopFilm;
+$("#filmBtn").onclick=()=>startFilm(0);
+document.addEventListener("keydown",e=>{if($("#film").hidden||e.target.matches("input,textarea,select"))return;
+  if(e.key===" "){e.preventDefault();$("#fPlay").click()}else if(e.key==="ArrowRight"){startFilm(fI+1);e.stopImmediatePropagation()}else if(e.key==="ArrowLeft"){startFilm(fI-1);e.stopImmediatePropagation()}else if(e.key==="Escape")stopFilm()},true);
+function sweepCost(a,b,dur){const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;$("#cost").value=Math.round(a+(b-a)*e);$("#cost").oninput();if(k<1&&fPlaying)requestAnimationFrame(f)};requestAnimationFrame(f)}
+async function typeInto(el,txt,done){el.value="";el.focus({preventScroll:true});for(let i=1;i<=txt.length;i++){el.value=txt.slice(0,i);await wait(RM?0:45)}el.blur();done&&done()}
+["pointerdown","keydown","wheel"].forEach(t=>addEventListener(t,e=>{if(!e.target.closest("#film,#filmBtn,#boot"))userTouched=true},{once:false,passive:true}));
+CMDS.unshift({t:"Play the film (autonomous)",k:"▶",run:()=>startFilm(0)});
+
+load();boot();
+</script>
+
+</body></html>

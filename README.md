@@ -2,6 +2,8 @@
 
 Bachelor thesis project (B.Sc. Business Informatics, German International University Berlin), supervised by Prof. Dr. Martin Walther.
 
+**Website:** [EGX Sentiment Lab](https://abdelrahmansaro.github.io/egx-arabic-sentiment/), an interactive view of the results.
+
 **Question:** do native Arabic NLP models read Egyptian financial news better than translating it to English and scoring it with FinBERT, and does that sentiment explain stock returns on the Egyptian Exchange (EGX)?
 
 | Route | Pipeline |
@@ -20,6 +22,7 @@ The scores feed an **event study**: abnormal returns and abnormal volume around 
 | `results/` | First results (news vs. no-news abnormal returns, regressions, paired differences) |
 | `data/` | Small samples and reports (hand-labelling sample, trading calendar, coverage, cleaning report). The full scraped dataset (~100 MB) is not in the repo. |
 | `docs/` | Exposé and proposal highlights |
+| `website/` | Source of the EGX Sentiment Lab site (static HTML, published from the `gh-pages` branch). Run locally: `python3 -m http.server` in this folder |
 
 ## Methods
 - Event study with CAR(1,2), CAR(3,5), CAR(10,21) and a day −5…+21 profile of abnormal returns and volume
