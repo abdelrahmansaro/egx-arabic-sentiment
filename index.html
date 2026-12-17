@@ -309,6 +309,21 @@ body.film main{padding-bottom:210px}
         <div class="card"><h3>Attention check: does news follow price?</h3><p class="note" style="margin-top:0">Absolute return before the news, news days minus matched days. Large values mean agencies write about stocks that already moved.</p><div class="tw"><table id="attTab"></table></div></div>
         <div class="card"><h3>Reading it</h3><div id="evRead" style="color:var(--mute)"></div></div>
       </div>
+    
+      <div class="card hl" style="margin-top:14px" id="toneSplit">
+        <div class="eyebrow" style="margin-bottom:4px">New · positive vs negative news</div>
+        <h3 style="margin-top:0">Tone changes the reaction, not the run-up</h3>
+        <p class="note" style="margin-top:0">The same chart, split by the tone of the news under each route (positive if the standardised score is at least +0.5, negative if at most −0.5). Left: mean per day; right: running sum.</p>
+        <img src="fig2.jpg" alt="Event profile split into positive and negative news for routes A, B and M" style="width:100%;border-radius:10px;background:#fff;margin-top:8px">
+        <div class="grid g3" style="margin-top:12px">
+          <div class="kpi"><div class="v" style="color:var(--warn)">+0.5 to +0.9 pp</div><div class="l">run-up before the news, for every tone</div></div>
+          <div class="kpi"><div class="v" style="color:var(--good)">+0.53 / −0.20 pp</div><div class="l">news day: positive vs negative news (route B)</div></div>
+          <div class="kpi"><div class="v">1.23 vs 0.65 pp</div><div class="l">gap at day 21: translated (B) vs native Arabic (A)</div></div>
+        </div>
+        <h3 style="margin-top:18px">Which route separates good from bad news?</h3>
+        <img src="fig3.jpg" alt="Positive minus negative running sum by route" style="width:100%;border-radius:10px;background:#fff;margin-top:6px">
+        <p class="note">Positive minus negative news, running sum. The translated route separates the reactions about twice as well as the native Arabic model, which labels most texts neutral. The return before the news does not predict the tone (correlation about 0.01 for all routes).</p>
+      </div>
     </section>
 
     <!-- RQ2 -->
