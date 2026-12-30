@@ -108,7 +108,13 @@ td.n{text-align:right;font-family:var(--mono)}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
 /* tiles */
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:5px}
-.tile{font:500 10px var(--mono);padding:7px 3px;text-align:center;border-radius:6px;border:1px solid var(--line);cursor:default}
+.tile{font:500 10px var(--mono);padding:7px 3px;text-align:center;border-radius:6px;border:1px solid var(--line);cursor:pointer;display:flex;align-items:center;justify-content:center;min-height:30px;line-height:1.15;overflow-wrap:anywhere}
+.tiles.names{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}.tiles.names .tile{font:500 10.5px var(--sans,system-ui);min-height:38px}
+.cosheet{position:fixed;inset:0;z-index:60;background:rgba(3,7,16,.72);display:flex;align-items:flex-end;justify-content:center;padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}
+.cosheet[hidden]{display:none!important}.cobox{background:var(--card,#0d1628);border:1px solid var(--line);border-radius:16px 16px 0 0;width:100%;max-width:640px;max-height:86vh;overflow:auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+@media(min-width:700px){.cosheet{align-items:center}.cobox{border-radius:16px}}
+.costat{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:12px 0}.costat div{border:1px solid var(--line);border-radius:10px;padding:8px}.costat b{display:block;font:600 15px var(--mono)}.costat span{font-size:11px;color:var(--mute)}
+.cohl{border-top:1px solid var(--line);padding:8px 0;font-size:13px}.cohl .ar{direction:rtl;text-align:right;display:block}
 /* headlines */
 .hl-list{display:flex;flex-direction:column;gap:6px;max-height:68vh;overflow:auto;padding-right:4px}
 .hrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg2)}
@@ -251,6 +257,7 @@ body.film main{padding-bottom:210px}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .evleg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:12px;color:var(--mute)}.evleg span{display:inline-flex;align-items:center;gap:6px}.evleg i{display:inline-block;width:14px;height:10px;border-radius:2px}.evleg .evline i{height:0;border-top:2.5px solid #2fd8c0;border-radius:0}
+.livebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin:0 0 12px}.livebar .dot{width:8px;height:8px;border-radius:50%;background:#8396b8;display:inline-block}.livebar .dot.on{background:#34d399;box-shadow:0 0 8px #34d399}.livebar .dot.err{background:#ff6b7a}
 </style>
 </head><body>
 
@@ -273,6 +280,7 @@ body.film main{padding-bottom:210px}
       <div class="sec">Agents</div>
       <a href="#live" data-v="live">⚡ Live route duel<span class="k">7</span></a>
       <a href="#council" data-v="council">✦ Research council<span class="k">8</span></a>
+      <a href="#router" data-v="router">⇄ LLM router<span class="k">9</span></a>
     </nav>
     <div class="stream" id="stream"></div><div class="rail-foot"><div><span class="dot" id="aiDot"></span><span id="aiState">AI: checking…</span></div><div style="margin-top:6px"><span class="dot" id="dataDot"></span><span id="dataState">data: loading…</span></div></div>
   </aside>
@@ -289,12 +297,13 @@ body.film main{padding-bottom:210px}
       <div class="gates" id="gates"></div>
       <div class="grid g2" style="margin-top:14px">
         <div class="card"><h3>Where does the news-day effect live?</h3><div class="row" style="margin-bottom:8px"><div class="seg" id="splitSeg"></div></div><div class="chart" id="splitChart"></div><div class="note">Treated minus matched no-news day of the same stock, with 95% intervals (two-way clustered SE).</div></div>
-        <div class="card"><h3>Price coverage, 97 tickers</h3><p class="note" style="margin-top:0">Colour = share of days with zero return (thin trading). Stocks above 50% are dropped from the event study.</p><div class="tiles" id="tiles"></div><div class="note" style="margin-top:8px" id="missing"></div></div>
+        <div class="card"><div class="row" style="flex-wrap:wrap;gap:8px"><h3 style="margin:0">Price coverage, 97 stocks</h3><span class="sp"></span><div class="seg" id="tileMode"><button data-m="t" class="on">Ticker</button><button data-m="n">Company</button></div></div><p class="note" style="margin-top:6px">Colour = share of days with zero return (thin trading). Stocks above 50% are dropped from the event study. Tap a stock for its details.</p><div class="tiles" id="tiles"></div><div class="note" style="margin-top:8px" id="missing"></div></div>
       </div>
     </section>
 
     <!-- EVENTS -->
     <section class="view" id="v-events">
+      <div class="livebar"><span class="dot" id="lvDot"></span><span id="lvTxt">Showing the published results of the thesis run (December 2026).</span><span id="lvData"></span></div>
       <div class="eyebrow">RQ1 · event study</div>
       <h1>The news day, day by day</h1>
       <p class="lede">Each bar is the mean difference between a stock on its news day and the same stock on matched days without news, from five days before to 21 days after. The line adds the bars up: it climbs to about +1.1 pp by the news day and is back at zero by day 21, so the price moves first, the news comes late, and the extra move then reverses. Drag across the chart to add up any window yourself.</p>
@@ -315,37 +324,49 @@ body.film main{padding-bottom:210px}
       </div>
     
       <div class="card hl" style="margin-top:14px" id="toneSplit">
-        <div class="eyebrow" style="margin-bottom:4px">New · positive vs negative news</div>
-        <h3 style="margin-top:0">Tone changes the reaction, not the run-up</h3>
-        <p class="note" style="margin-top:0">The same chart, split by the tone of the news under each route (positive if the standardised score is at least +0.5, negative if at most −0.5). Left: mean per day; right: running sum.</p>
-        <img src="fig2.jpg" alt="Event profile split into positive and negative news for routes A, B and M" style="width:100%;border-radius:10px;background:#fff;margin-top:8px">
-        <div class="grid g3" style="margin-top:12px">
-          <div class="kpi"><div class="v" style="color:var(--warn)">+0.5 to +0.9 pp</div><div class="l">run-up before the news, for every tone</div></div>
-          <div class="kpi"><div class="v" style="color:var(--good)">+0.53 / −0.20 pp</div><div class="l">news day: positive vs negative news (route B)</div></div>
-          <div class="kpi"><div class="v">1.23 vs 0.65 pp</div><div class="l">gap at day 21: translated (B) vs native Arabic (A)</div></div>
-        </div>
+        <div class="row" style="flex-wrap:wrap;gap:8px 14px"><div><div class="eyebrow" style="margin-bottom:4px">Positive vs negative news</div><h3 style="margin:0">Tone changes the reaction, not the run-up</h3></div><span class="sp"></span>
+          <div class="seg" id="tsRoute"><button data-r="A">A · native</button><button data-r="B" class="on">B · translated</button><button data-r="M">M · mean</button></div>
+          <div class="seg" id="tsView"><button data-v="v" class="on">Daily means</button><button data-v="c">Running sum</button></div></div>
+        <p class="note" id="tsNote" style="margin-top:6px">News days minus matched no-news days of the same stock, in percentage points. Positive = standardised score ≥ +0.5, negative ≤ −0.5. Hover a bar or point for the exact value.</p>
+        <div class="chart" id="tsChart"></div>
+        <div class="evleg"><span><i style="background:#34d399"></i>positive news</span><span><i style="background:#ff6b7a"></i>negative news</span><span><i style="background:transparent;border-top:2px dashed #8396b8;height:0"></i>neutral news (running sum)</span><span><i style="background:transparent;border:1px dashed #ffc14d"></i>news day</span></div>
+        <div class="grid g3" style="margin-top:12px" id="tsKpi"></div>
         <h3 style="margin-top:18px">Which route separates good from bad news?</h3>
-        <img src="fig3.jpg" alt="Positive minus negative running sum by route" style="width:100%;border-radius:10px;background:#fff;margin-top:6px">
-        <p class="note">Positive minus negative news, running sum. The translated route separates the reactions about twice as well as the native Arabic model, which labels most texts neutral. The return before the news does not predict the tone (correlation about 0.01 for all routes).</p>
+        <p class="note" style="margin-top:0">Positive minus negative news, running sum, one line per route. Higher = the route's tone label lines up better with what prices did.</p>
+        <div class="chart" id="gapChart"></div>
+        <div class="evleg"><span><i style="background:#3d8bff"></i>route A · native Arabic</span><span><i style="background:#b78cff"></i>route B · translated + FinBERT</span><span><i style="background:#2fd8c0"></i>route M · mean of A and B</span></div>
+        <p class="note" id="revNote"></p>
+        <h3 style="margin-top:18px">Why are positive and negative news different?</h3>
+        <p class="note" style="margin-top:0">Same numbers as Table 5 of the report: pp summed over each window, t-statistics in brackets. Before the news there is no consistent gap (both groups rise). The gap opens on the news day and widens because negative news keeps falling for longer, as expected where short selling is restricted.</p>
+        <div class="tw"><table id="gapTab"></table></div>
+        <p class="note"><b>Why the gap does not make money</b><b>:</b> most of it is made on the news day, before the first realistic entry at the close of day 0. After day 0 both groups fall, so buying positive news loses money, and only shorting negative news (restricted on the EGX) would earn the rest, about <span data-k="gapPost">0.2 to 0.6</span> pp over a month, below the 0.6% trading cost. See <a href="#strategy">Strategy</a>.</p>
       </div>
     </section>
 
     <!-- RQ2 -->
     <section class="view" id="v-rq2">
       <div class="eyebrow">RQ2 · does sentiment matter, and which route?</div>
-      <h1>Route arena: A vs B vs Mix</h1>
-      <p class="lede">In-sample tests without a multiple-testing correction look significant, but out of sample no route beats always guessing the more common direction, and MCC is below zero. This is a null result.</p>
+      <h1>Route arena: A vs B vs Mean</h1>
+      <p class="lede">The routes differ in how well they read the tone: when route B (translated) calls news positive or negative, prices move further apart than for route A (native Arabic). Neither route, though, can predict returns out of sample (see below).</p>
       <div class="grid g2">
-        <div class="card hl"><h3>Out-of-sample directional accuracy, days 3 to 5</h3><div class="chart" id="oosChart"></div><div class="note">Purged and embargoed walk-forward test. Dashed line = no-signal baseline.</div></div>
+        <div class="card hl"><h3>Which route reads the tone best?</h3><div class="chart" id="oosChart"></div><div class="note">Positive minus negative news: how far apart the abnormal returns of the two groups end up (days −5 to 21, pp), split into before, on and after the news day. Higher = the route's positive/negative labels match what prices did. Same data as the tone charts on the Event study page.</div></div>
         <div class="card"><h3>What the two routes are</h3>
           <div class="grid" style="gap:10px">
             <div class="route A"><div class="step">Route A · native</div><div class="mono" style="font-size:12px">Arabic text → CAMeL-Lab/bert-base-arabic-camelbert-da-sentiment</div></div>
             <div class="route B"><div class="step">Route B · translated</div><div class="mono" style="font-size:12px">Arabic → Helsinki-NLP/opus-mt-ar-en → ProsusAI/finbert</div></div>
-            <div class="route" style="border-top:3px solid var(--m)"><div class="step">Route M · mix</div><div class="mono" style="font-size:12px">mean of the standardised A and B scores</div></div>
+            <div class="route" style="border-top:3px solid var(--m)"><div class="step">Route M · mean</div><div class="mono" style="font-size:12px">mean of the standardised A and B scores</div></div>
           </div>
           <p class="note">Score = P(positive) − P(negative). Try both routes on any headline in <a href="#live">Live route duel</a>, run by Claude as a stand-in for the two models.</p>
         </div>
       </div>
+      <div class="card hl" style="margin-top:14px" id="twoJudges"><h3>Is Arabic or translation better? It depends on what you measure</h3>
+        <p class="note" style="margin-top:0">On accuracy alone, route A can look best. It is not: all three routes do no better than simply guessing the more common direction, their gaps are within noise (paired tests p &gt; <span data-k="dmMin">0.13</span>), and route A lands closest to the baseline only because it calls <span data-k="neuA">86.5%</span> of headlines neutral, so its forecasts are almost the same as that guess (MCC ≈ 0). The question that separates the routes is a different one: when a route says positive or negative, do prices actually move that way?</p>
+        <div class="tw"><table id="judgeTab"></table></div>
+        <p class="note">Separation = positive minus negative news, running sum of the abnormal return from day −5 to day 21 (Event study page). On that test the translated route reads the tone about twice as well as the native Arabic model.</p>
+        <p class="note"><b>Why doesn't the Arabic model get it?</b> It was fine-tuned on dialect Arabic from social media, where tone sits in emotional words. EGX headlines are formal and carry their tone in facts and numbers ("profits rise 83%"), which it reads as neutral. The headlines it does call negative show no reaction on the news day (<span data-k="nA0">+0.07</span> pp, t = <span data-k="tA0">0.9</span>), while route B's negative news falls (<span data-k="nB0">−0.20</span> pp, t = <span data-k="tB0">−2.5</span>). FinBERT was trained on financial English, so after translation it knows rising profits are good news. Route A is not reading Arabic better; it was trained on the wrong kind of Arabic.</p>
+        <h3 style="margin-top:14px">Out-of-sample accuracy in all three windows</h3>
+        <p class="note" style="margin-top:0">Same numbers as Table 7 of the report. Share of up/down moves each route predicts correctly; no route does better than always guessing the more common direction.</p>
+        <div class="tw"><table id="oosTab"></table></div></div>
       <div class="card" style="margin-top:14px"><h3>The tension in one sentence</h3><p style="color:var(--mute);margin:0" id="rq2txt"></p></div>
     </section>
 
@@ -372,10 +393,10 @@ body.film main{padding-bottom:210px}
         <div class="row" style="margin-top:8px"><b style="font-family:var(--head)">Round-trip cost</b><input type="range" id="mCost" min="0" max="100" value="60" style="flex:1;min-width:160px;accent-color:#3d8bff"><span class="mono" id="mCostV" style="min-width:64px;text-align:right">0.60%</span></div>
         <div class="grid g3" style="margin-top:14px" id="mCards"></div>
         <div class="chart" style="margin-top:12px" id="mChart"></div>
-        <div class="evleg"><span><i style="background:#3d8bff"></i>route A · native Arabic</span><span><i style="background:#b78cff"></i>route B · translated + FinBERT</span><span><i style="background:#2fd8c0"></i>route M · mix</span><span><i style="background:transparent;border:1px dashed #ffc14d"></i>your entry day</span><span><i style="background:transparent;border-top:2px solid #34d399;height:0"></i>your cost = break-even line</span></div>
+        <div class="evleg"><span><i style="background:#3d8bff"></i>route A · native Arabic</span><span><i style="background:#b78cff"></i>route B · translated + FinBERT</span><span><i style="background:#2fd8c0"></i>route M · mean of A and B</span><span><i style="background:transparent;border:1px dashed #ffc14d"></i>your entry day</span><span><i style="background:transparent;border-top:2px solid #34d399;height:0"></i>your cost = break-even line</span></div>
         <div class="grid g3" style="margin-top:14px">
           <div class="card"><h3>1 · Be faster</h3><p class="note" style="margin:0">Almost all of the edge (0.4–0.6% per trade) sits before publication. Reading the Arabic source the moment it appears, before English coverage or translation, is the only legal way to move closer to it. Trading on information that is not yet public is insider trading and illegal.</p></div>
-          <div class="card"><h3>2 · Trade cheaper</h3><p class="note" style="margin:0">At the first realistic entry (close of day 0) the best route earns about 0.11% gross. That only covers a round-trip cost of about 0.1%, far below what a retail investor pays on the EGX.</p></div>
+          <div class="card"><h3>2 · Trade cheaper</h3><p class="note" style="margin:0">At the first realistic entry (close of day 0) the best route earns about <span data-k="d0best">0.11%</span> gross. That only covers a round-trip cost of about 0.1%, far below what a retail investor pays on the EGX.</p></div>
           <div class="card"><h3>3 · Don't chase</h3><p class="note" style="margin:0">After day 0 the move reverses. Buying because of the headline means buying late, after the price has already moved, and you hold through the reversal.</p></div>
         </div>
         <div class="grid g2" style="margin-top:14px">
@@ -390,7 +411,7 @@ body.film main{padding-bottom:210px}
     <section class="view" id="v-news">
       <div class="eyebrow">Data · Mubasher, Jan 2020 to Oct 2026</div>
       <h1>News terminal</h1>
-      <p class="lede">Counts and chart cover all 16,039 cleaned headlines, tagged with the thesis topic rules. The list below shows the 300-headline sample drawn for hand labelling; the full text dataset is not published. Send any headline to the route duel or the research council.</p>
+      <p class="lede">Counts and chart cover all 16,039 cleaned headlines of the thesis run (December 2026), tagged with the thesis topic rules. The list shows the 300-headline sample drawn for hand labelling; the full text dataset is not published. Send any headline to the route duel or the research council.</p>
       <div class="card">
         <div class="row"><input type="text" id="q" placeholder="Search the 300-headline sample…" style="flex:1;min-width:180px"><select id="tkSel"><option value="">All tickers</option></select><select id="yrSel"><option value="">All years</option></select><span class="pill" id="hlCount">loading</span></div>
         <div class="chips" id="topicChips" style="margin-top:10px"></div>
@@ -434,6 +455,27 @@ body.film main{padding-bottom:210px}
       </div>
     </section>
 
+    <!-- ROUTER -->
+    <section class="view" id="v-router">
+      <div class="eyebrow">Agents · prototype</div>
+      <h1>LLM router</h1>
+      <p class="lede">The two thesis routes disagree on 41.5% of headlines. The router reads each headline, sees what route A (native Arabic, CAMeLBERT-DA) and route B (translated, FinBERT) said, and decides which one to trust. The A and B labels are the real model outputs for 800 sampled headlines; Claude plays the router.</p>
+      <div class="warnbox" style="margin-bottom:12px">Prototype: the router's choice is not yet checked against a human answer. Once headlines are hand-labelled in the labeller, its accuracy can be measured against A and B.</div>
+      <div class="card keybox" style="margin-bottom:12px">
+        <div class="row"><h3 style="margin:0">Connect Claude</h3><span class="sp"></span><span class="pill keystat">not connected</span></div>
+        <div class="row keyform" style="margin-top:8px"><input type="password" class="keyin" placeholder="Claude API key (sk-ant-…)" aria-label="Claude API key" autocomplete="off" spellcheck="false" style="flex:1;min-width:180px"><button class="btn pri keygo">Connect</button></div>
+        <div class="note keynote" style="margin-top:8px">The agents run on your own Claude API key, and usage is billed to it. The key stays in this tab, goes only to api.anthropic.com and is gone when you reload.</div>
+      </div>
+      <div class="card">
+        <div class="row" style="flex-wrap:wrap;gap:10px"><b style="font-family:var(--head)">Route</b><select id="rtN"><option>5</option><option selected>10</option><option>20</option></select><b style="font-family:var(--head)">headlines</b>
+        <label class="row" style="gap:6px"><input type="checkbox" id="rtDis" checked> only where A and B disagree</label>
+        <span class="sp"></span><button class="btn pri" id="rtGo">Run router</button><button class="btn" id="rtStop" hidden>Stop</button></div>
+        <p class="note" id="rtStat" style="margin-bottom:0">Each headline is one call to Claude.</p>
+      </div>
+      <div class="grid g3" style="margin-top:14px" id="rtKpi"></div>
+      <div class="card" style="margin-top:14px" id="rtCard" hidden><div class="tw"><table id="rtTab"></table></div></div>
+    </section>
+
     <!-- COUNCIL -->
     <section class="view" id="v-council">
       <div class="eyebrow">Agents · multi-agent analysis</div>
@@ -461,6 +503,7 @@ body.film main{padding-bottom:210px}
   </main>
 </div>
 <div class="tip" id="tip" hidden></div>
+<div class="cosheet" id="coSheet" hidden><div class="cobox" role="dialog" aria-modal="true" id="coBox"></div></div>
 <div class="tour" id="tour" hidden><div class="row"><span class="mono" id="tourN" style="color:var(--acc2);font-size:11px"></span><span class="sp"></span><button class="kbtn" id="tourX">✕</button></div><h3 id="tourH" style="font-size:16px;margin:6px 0"></h3><p id="tourP" style="margin:0;color:#cbd7ee;font-size:13.5px"></p><div class="row" style="margin-top:12px"><button class="btn sm" id="tourPrev">← Back</button><span class="sp"></span><button class="btn sm pri" id="tourNext">Next →</button></div></div>
 <div class="pal" id="pal" hidden><div class="pal-box"><input id="palIn" type="text" placeholder="Jump to a view or run an action…"><div id="palList"></div></div></div>
 
@@ -477,7 +520,7 @@ const tip=$("#tip");
 document.addEventListener("pointermove",e=>{const t=e.target.closest("[data-tip]");if(!t){tip.hidden=true;return}tip.textContent=t.dataset.tip;tip.hidden=false;const x=Math.min(e.clientX+14,innerWidth-270);tip.style.left=x+"px";tip.style.top=(e.clientY+14)+"px"});
 
 /* ---------- router ---------- */
-const VIEWS=["overview","events","rq2","strategy","news","pipeline","live","council"];
+const VIEWS=["overview","events","rq2","strategy","news","pipeline","live","council","router"];
 function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v="overview";$$(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));$$("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));if(v==="news")ensureHeadlines().then(renderNews);window.scrollTo({top:0});if(D)replay(v);}
 addEventListener("hashchange",route);
 document.addEventListener("keydown",e=>{
@@ -490,15 +533,67 @@ document.addEventListener("keydown",e=>{
 async function load(){
   try{D=await (await fetch("data.json")).json();}catch(e){$("#dataState").textContent="data: failed";return}
   $("#dataDot").classList.add("on");$("#dataState").textContent="data: real results";
-  renderOverview();renderEvents();renderRQ2();renderStrategy();renderMoney();renderPipeline();route();
+  renderOverview();renderEvents();renderRQ2();renderStrategy();renderMoney();drawTone();renderJudges();renderPipeline();fillStats();route();
   ensureHeadlines().then(()=>{renderTape();$("#dataState").textContent="16,039 headlines analysed";});
 }
 let hlPromise=null;
 function ensureHeadlines(){if(!hlPromise)hlPromise=fetch("headlines.json").then(r=>r.json()).then(o=>{AGG=o.counts.map(r=>({tk:r[0],dt:r[1],tp:r[2],n:r[3]}));H=o.sample.map(r=>({tk:r[0],dt:r[1],tp:r[2],t:r[3],ld:r[4]}));initNewsControls();return H}).catch(()=>{H=[];return H});return hlPromise}
 
 /* ---------- overview ---------- */
+/* ---------- company card ---------- */
+const TOPIC={earnings:"Earnings",stake:"Stake",capital_increase:"Capital increase",agm:"General meeting",financing:"Financing",dividend:"Dividend",board:"Board",price_commentary:"Price commentary",other:"Other"};
+function openCompany(tk){try{tip.hidden=true}catch(e){}const c=(D.coverage||[]).find(x=>x.ticker===tk)||{};const co=(D.companies||{})[tk]||{};const z=c.zero_ret_share??0;
+  const ar=(co.ar||"").replace(/^(شركة|بنك|مصرف)\s+/,m=>m.startsWith("شركة")?"":m);
+  const box=$("#coBox");
+  box.innerHTML=`<div class="row" style="align-items:flex-start;gap:10px"><div style="min-width:0"><div class="eyebrow" style="margin-bottom:4px">${esc(tk)} · ${esc(co.sector||"EGX")}</div><h3 style="margin:0">${esc(co.en||tk)}</h3><div dir="rtl" style="color:var(--mute);margin-top:4px;text-align:right">${esc(ar)}</div></div><span class="sp"></span><button class="btn" id="coX" aria-label="Close">✕</button></div>
+  <div class="costat">
+   <div><b>${(c.first||"–").slice(0,7)} → ${(c.last||"–").slice(0,7)}</b><span>price data (${(c.n_days||0).toLocaleString()} trading days)</span></div>
+   <div><b style="color:${z>.5?"var(--bad)":"var(--fg)"}">${(z*100).toFixed(0)}%</b><span>days with zero return</span></div>
+   <div><b>${((c.no_volume_share||0)*100).toFixed(0)}%</b><span>days without volume</span></div>
+   <div><b>${(c.median_turnover_egp/1e6||0).toFixed(1)}m EGP</b><span>median daily turnover</span></div>
+   <div><b>${c.n_ret_over_11pct??"–"}</b><span>daily moves beyond ±11%</span></div>
+   <div><b style="color:${z>.5?"var(--bad)":"var(--good)"}">${z>.5?"No":"Yes"}</b><span>in the event study${z>.5?" (too thinly traded)":""}</span></div>
+  </div><div id="coNews" class="note">Loading its news…</div>
+  <p class="note" style="margin-top:10px">Mubasher page: <span class="mono" style="user-select:all">mubasher.info/markets/EGX/stocks/${esc(tk)}</span> · <a href="https://www.mubasher.info/markets/EGX/stocks/${encodeURIComponent(tk)}" target="_blank" rel="noopener">open</a></p>`;
+  $("#coSheet").hidden=false;$("#coX").onclick=closeCompany;$("#coX").focus();
+  ensureHeadlines().then(()=>{const L=(typeof H!=="undefined"&&H?H:[]).filter(h=>h.tk===tk).sort((a,b)=>b.dt.localeCompare(a.dt));const el=$("#coNews");if(!el)return;
+    if(!L.length){el.textContent="No headlines for this stock in the sample.";return}
+    const cnt={};L.forEach(h=>cnt[h.tp]=(cnt[h.tp]||0)+1);const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
+    el.innerHTML=`<h3 style="margin:6px 0 4px">News in the thesis sample</h3><div class="note" style="margin-top:0">${L.length.toLocaleString()} headlines · ${L[L.length-1].dt.slice(0,10)} to ${L[0].dt.slice(0,10)}</div>
+     <div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${top.map(([k,v])=>`<span class="pill" style="font-size:11px">${esc(TOPIC[k]||k)} ${v}</span>`).join("")}</div>
+     <div style="font-size:12px;color:var(--mute);margin:8px 0 2px">Latest headlines</div>${L.slice(0,6).map(h=>`<div class="cohl"><span class="mono" style="font-size:11px;color:var(--mute)">${esc(h.dt.slice(0,10))} · ${esc(TOPIC[h.tp]||h.tp)}</span><span class="ar">${esc(h.t)}</span></div>`).join("")}`}).catch(()=>{const el=$("#coNews");if(el)el.textContent="Could not load the headlines."})}
+function closeCompany(){$("#coSheet").hidden=true}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#coSheet").hidden)closeCompany()});
+document.addEventListener("click",e=>{if(e.target&&e.target.id==="coSheet")closeCompany()});
+/* ---------- every number in the text comes from the data ---------- */
+function ST(){const o={};const f=(v,d=2)=>sgn(v,d);
+  try{const P=D.profile.ar_same_ticker||[],sum=(a,b)=>P.filter(x=>x.d>=a&&x.d<=b).reduce((t,x)=>t+x.v,0)*100;
+    o.runup=f(sum(-5,-1))+" pp";o.reversal=f(sum(1,21))+" pp";const p0=P.find(x=>x.d===0);if(p0){o.d0ar=f(p0.v*100)+" pp";o.d0t=p0.t.toFixed(1)}
+    const V=D.profile.av_same_ticker||[],v0=V.find(x=>x.d===0);if(v0){o.d0av=f(v0.v)+" log points";o.d0avpct=Math.round((Math.exp(v0.v)-1)*100)+"%"}}catch(e){}
+  try{const R=(D.rq2.reg||[]).filter(r=>["A","B","M"].includes(r.spec));if(R.length){o.nTests=R.length;o.nRaw=R.filter(r=>+r.p<.05).length;o.nHolm=R.filter(r=>+r.p_holm<.05).length}}catch(e){}
+  try{const T=(D.rq3.rows||[]).filter(r=>!/^bench/.test(r.route));if(T.length){const bn=Math.max(...T.map(r=>r.net)),bg=Math.max(...T.map(r=>r.gross));o.lossBest=(-bn*100).toFixed(2)+"%";o.bestGross=f(bg*100)+"%";o.bestGrossAbs=(bg*100).toFixed(2)+"%";o.nStrat=T.length;o.nLose=T.filter(r=>r.net<0).length}}catch(e){}
+  try{const i=D.delay.days.indexOf(0);o.d0best=Math.max(...["A","B","M"].map(r=>D.delay.h2[r][i])).toFixed(2)+"%"}catch(e){}
+  try{const ps=(D.rq2.dm||[]).map(x=>+x.dm_p).filter(v=>!isNaN(v));if(ps.length)o.dmMin=(Math.floor(Math.min(...ps)*100)/100).toFixed(2)}catch(e){}
+  try{if(D.ra){o.neuA=(D.ra.share_A.neutral*100).toFixed(1)+"%";o.neuB=(D.ra.share_B.neutral*100).toFixed(1)+"%";o.agree=(D.ra.agreement*100).toFixed(1)+"%";o.kappa=D.ra.kappa.toFixed(2)}}catch(e){}
+  try{const S=D.sentSummary||[],g=(r,k)=>S.find(x=>x.r===r&&x.g===k);if(S.length){o.nA0=f(g("A","negative").d0);o.tA0=g("A","negative").td0.toFixed(1);o.nB0=f(g("B","negative").d0);o.tB0=f(g("B","negative").td0,1);
+    const gp=["A","B","M"].map(r=>g(r,"positive").post-g(r,"negative").post);o.gapPost=Math.min(...gp).toFixed(1)+" to "+Math.max(...gp).toFixed(1)}}catch(e){}
+  try{const L=D.live||{};o.matched=(+(L.matched||D.meta.matched)).toLocaleString();o.headlines=(+(L.headlines||D.meta.headlines)).toLocaleString()}catch(e){}
+  try{o.survive=o.nHolm===1?"survives":"survive";const A=D.oosAll||[];const wins=A.filter(w=>Math.max(w.A,w.B,w.M)>w.none).length;o.oosWins=wins;
+    o.oosVerdict=wins?`a route beats guessing the more common direction in ${wins} of ${A.length} windows`:"no route beats simply guessing the more common direction";
+    o.dmVerdict=(+o.dmMin>=.05)?`paired tests find no difference between the routes (all p > ${o.dmMin})`:`paired tests find a difference between routes in at least one window (lowest p = ${o.dmMin})`;
+    o.rq2null=!wins&&o.nHolm<=1;o.rq3null=o.nLose===o.nStrat;
+    o.rowsLose=o.rq3null?"Every row loses money":`${o.nLose} of ${o.nStrat} rows lose money`;
+    const P=D.profile.ar_same_ticker||[],sm=(a,b)=>P.filter(x=>x.d>=a&&x.d<=b).reduce((t,x)=>t+x.v,0);o.preWord=sm(-5,-1)>=0?"builds up before":"falls before";o.postWord=(sm(1,21)*sm(-5,-1)<0)?"reverses after":"continues after"}catch(e){}
+  try{const S=D.sentSummary||[],g=(r,k)=>S.find(x=>x.r===r&&x.g===k);const gaps=["A","B","M"].map(r=>({r,v:g(r,"positive").tot-g(r,"negative").tot,d0:g(r,"positive").d0-g(r,"negative").d0}));
+    const b=gaps.reduce((a,x)=>x.v>a.v?x:a);o.gapBest=b.v.toFixed(2)+" pp";o.bestRoute={A:"route A (native Arabic)",B:"route B (translated)",M:"route M (mean)"}[b.r];o.toneMatters=b.v>0&&b.d0>0}catch(e){}
+  ["tA0","tB0"].forEach(k=>{if(o[k])o[k]=String(o[k]).replace("-","−")});
+  return o}
+function tok(t){const o=ST();return String(t).replace(/⟦(\w+)⟧/g,(m,k)=>o[k]!=null?o[k]:m)}
+function fillStats(){const o=ST();document.querySelectorAll("[data-k]").forEach(e=>{const v=o[e.dataset.k];if(v!=null)e.textContent=v})}
 function renderOverview(){
-  const m=D.meta, main=D.splits.filter(s=>s.group==="all events"&&s.control==="same_ticker");
+  const L=D.live||{},mon=d=>{const x=new Date(d);return isNaN(x)?d:x.toLocaleDateString("en-GB",{month:"short",year:"numeric"})};
+  const m=Object.assign({},D.meta,L.headlines?{headlines:+L.headlines,tickers:+L.tickers,period:mon(L.first_news)+" to "+mon(L.last_news)}:{},
+    L.matched?{matched:+L.matched}:{},L.company_news_days?{events:+L.company_news_days}:{}), main=D.splits.filter(s=>s.group==="all events"&&s.control==="same_ticker");
   const ar=main.find(s=>s.outcome==="abs_ar0"), vr=main.find(s=>s.outcome==="vol_ratio0");
   $("#kpis").innerHTML=[
     [m.headlines.toLocaleString(),"Arabic headlines",`${m.tickers} EGX100 tickers · ${m.period}`],
@@ -508,9 +603,9 @@ function renderOverview(){
   ].map(([v,l,s])=>`<div class="card kpi"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div><div class="s">${esc(s)}</div></div>`).join("");
   const g=[
     ["RQ1","Do company news matter on EGX?","Yes, but","good","Larger moves and more volume on news days; volume peaks on day 0. But most of the move comes before day 0 and reverses afterwards.",100,"#events"],
-    ["RQ2","Does sentiment matter, and which route?","Null result","bad","Only 1 of 9 in-sample tests survives a Holm correction, and out of sample no route beats the no-signal baseline in any window.",100,"#rq2"],
-    ["RQ3","Can a strategy make money after costs?","No","bad","Every row loses money at a 0.6% round-trip cost; the best loses 0.48% per trade. Best gross edge ≈ +0.12%.",100,"#strategy"]];
-  $("#gates").innerHTML=g.map(([n,q,a,c,t,w,h])=>`<a class="card gate hl" href="${h}" style="text-decoration:none;color:inherit"><div class="row"><span class="num">${n}</span><span class="sp"></span><span class="pill ${c}">${c==="good"?"✓ differs":c==="warn"?"◐ partial":"✗ null result"}</span></div><div class="q">${esc(q)}</div><div class="ans" style="color:var(--${c==="good"?"good":c==="warn"?"warn":"bad"})">${esc(a)}</div><p style="color:var(--mute);margin:8px 0 0;font-size:13px">${esc(t)}</p><div class="bar"><i style="width:${w}%"></i></div></a>`).join("");
+    [ "RQ2","Does sentiment matter, and which route?",ST().toneMatters?"Yes, but":"No",ST().toneMatters?"good":"bad","The tone changes the reaction: positive news ends ⟦gapBest⟧ above negative news, best with ⟦bestRoute⟧. But it does not predict returns out of sample (⟦oosVerdict⟧).",100,"#rq2",ST().toneMatters?"✓ tone matters":"✗ no effect"],
+    ["RQ3","Can a strategy make money after costs?",ST().rq3null===false?"Partly":"No",ST().rq3null===false?"warn":"bad","⟦rowsLose⟧ at a 0.6% round-trip cost; the best loses ⟦lossBest⟧ per trade. Best gross edge ≈ ⟦bestGross⟧.",100,"#strategy"]];
+  $("#gates").innerHTML=g.map(([n,q,a,c,t,w,h,pl])=>`<a class="card gate hl" href="${h}" style="text-decoration:none;color:inherit"><div class="row"><span class="num">${n}</span><span class="sp"></span><span class="pill ${c}">${pl||(c==="good"?"✓ differs":c==="warn"?"◐ partial":"✗ null result")}</span></div><div class="q">${esc(tok(q))}</div><div class="ans" style="color:var(--${c==="good"?"good":c==="warn"?"warn":"bad"})">${esc(a)}</div><p style="color:var(--mute);margin:8px 0 0;font-size:13px">${esc(tok(t))}</p><div class="bar"><i style="width:${w}%"></i></div></a>`).join("");
   // split chart
   const dims=[["liquidity","Liquidity"],["topic","Topic"],["float","Float"],["deval","Devaluation"]];
   $("#splitSeg").innerHTML=dims.map((d,i)=>`<button data-d="${d[0]}" class="${i?"":"on"}">${d[1]}</button>`).join("");
@@ -518,8 +613,13 @@ function renderOverview(){
   splitChart("liquidity");
   // tiles
   const cv=D.coverage.slice().sort((a,b)=>a.ticker.localeCompare(b.ticker));
-  $("#tiles").innerHTML=cv.map(c=>{const z=c.zero_ret_share??0;const col=z>.5?"rgba(255,107,122,.28)":`rgba(61,139,255,${(.08+.55*(1-Math.min(z/.5,1))).toFixed(2)})`;
-    return `<div class="tile" style="background:${col};animation-delay:${(cv.indexOf(c)*12)}ms" data-tip="${esc(c.ticker)} · ${c.n_days} days · zero-return ${(z*100).toFixed(0)}% · median turnover ${(c.median_turnover_egp/1e6||0).toFixed(1)}m EGP">${esc(c.ticker)}</div>`}).join("");
+  const CO=D.companies||{};let tileMode="t";
+  const drawTiles=()=>{$("#tiles").classList.toggle("names",tileMode==="n");$("#tiles").innerHTML=cv.map(c=>{const z=c.zero_ret_share??0;const col=z>.5?"rgba(255,107,122,.28)":`rgba(61,139,255,${(.08+.55*(1-Math.min(z/.5,1))).toFixed(2)})`;const co=CO[c.ticker]||{};
+    return `<div class="tile" role="button" tabindex="0" data-tk="${esc(c.ticker)}" style="background:${col};animation-delay:${(cv.indexOf(c)*12)}ms" data-tip="${esc(c.ticker)}${co.en?" · "+esc(co.en):""} · zero-return ${(z*100).toFixed(0)}%">${esc(tileMode==="n"&&co.short?co.short:c.ticker)}</div>`}).join("")};
+  drawTiles();
+  $("#tileMode").onclick=e=>{const b=e.target.closest("button");if(!b)return;tileMode=b.dataset.m;$$("#tileMode button").forEach(x=>x.classList.toggle("on",x===b));drawTiles()};
+  $("#tiles").onclick=e=>{const t=e.target.closest(".tile");if(t)openCompany(t.dataset.tk)};
+  $("#tiles").onkeydown=e=>{if(e.key==="Enter"){const t=e.target.closest(".tile");if(t)openCompany(t.dataset.tk)}};
   $("#missing").textContent="Still missing price files: "+m.missing.join(", ");
 }
 function splitChart(dim){
@@ -542,7 +642,7 @@ function renderEvents(){
   $$("[data-win]").forEach(b=>b.onclick=()=>{ev.sel=b.dataset.win.split(",").map(Number);ev.anim=false;drawEv()});
   const att=D.attention;
   $("#attTab").innerHTML="<tr><th>Group</th><th>Measure</th><th>n</th><th>Gap (pp)</th><th>t</th></tr>"+att.map(a=>`<tr><td>${esc((a.group||"").replace("topic=","").replace(/_/g," "))}</td><td class="mono" style="font-size:11px">${esc(a.measure.includes("pre_car5")?"|CAR −5…−1|":"|AR day −1|")}</td><td class="n">${a.n}</td><td class="n" style="color:${a.p<.05?"var(--warn)":"var(--dim)"}">${(a.diff*100).toFixed(2)}</td><td class="n">${a.t.toFixed(1)}</td></tr>`).join("");
-  $("#evRead").innerHTML=`<p>News days carry a clear reaction: day-0 abnormal return is <b style="color:var(--fg)">+0.31 pp</b> above matched days (t = 7.4) and volume peaks the same day (+0.21 log points, ≈24% more).</p><p>But the gap <b style="color:var(--warn)">builds up before</b> the news (+0.80 pp over days −5…−1) and <b style="color:var(--bad)">reverses after</b> (−1.10 pp over days 1…21). Two readings fit: agencies write about stocks that already moved, or information leaks and partly reverses.</p><p class="note">Equal-weighted sample index as the market; many daily tests, so read the shape, not single days.</p>`;
+  $("#evRead").innerHTML=`<p>News days carry a clear reaction: day-0 abnormal return is <b style="color:var(--fg)">${ST().d0ar||"+0.31 pp"}</b> above matched days (t = ${ST().d0t||"7.4"}) and volume peaks the same day (${ST().d0av||"+0.21 log points"}, ≈${ST().d0avpct||"24%"} more).</p><p>But the gap <b style="color:var(--warn)">${ST().preWord||"builds up before"}</b> the news (${ST().runup||"+0.80 pp"} over days −5…−1) and <b style="color:var(--bad)">${ST().postWord||"reverses after"}</b> (${ST().reversal||"−1.10 pp"} over days 1…21). Two readings fit: agencies write about stocks that already moved, or information leaks and partly reverses.</p><p class="note">Equal-weighted sample index as the market; many daily tests, so read the shape, not single days.</p>`;
   drawEv();
 }
 function drawEv(){
@@ -565,7 +665,7 @@ function drawEv(){
   s+=`<text x="${L}" y="${H-6}" fill="#56688a" font-size="10" font-family="JetBrains Mono">trading days relative to the news</text></svg>`;
   $("#evChart").innerHTML=s;
   const pick=rows.filter(r=>r.d>=a&&r.d<=b);const sum=pick.reduce((t,r)=>t+r.v*scale,0);const sig=pick.filter(r=>r.p<.05).length;
-  $("#evSel").innerHTML=`<div class="kpi"><div class="v" style="color:${sum>=0?"var(--acc2)":"var(--bad)"}">${sgn(sum,ev.m==="ar"?2:3)} ${unit}</div><div class="l">sum over days ${a} to ${b}</div></div><div class="kpi"><div class="v">${sig}/${pick.length}</div><div class="l">days significant at 5%</div></div><div class="kpi"><div class="v">${ev.c==="same_ticker"?"11,460":"12,154"}</div><div class="l">events in this comparison</div></div>`;
+  $("#evSel").innerHTML=`<div class="kpi"><div class="v" style="color:${sum>=0?"var(--acc2)":"var(--bad)"}">${sgn(sum,ev.m==="ar"?2:3)} ${unit}</div><div class="l">sum over days ${a} to ${b}</div></div><div class="kpi"><div class="v">${sig}/${pick.length}</div><div class="l">days significant at 5%</div></div><div class="kpi"><div class="v">${ev.c==="same_ticker"?ST().matched:"12,154"}</div><div class="l">events in this comparison</div></div>`;
   // drag select: move a highlight rect live, commit on release
   const svg=$("#evSvg");let st=null,cur=null;
   const idxAt=e2=>{const r=svg.getBoundingClientRect();const x=(e2.clientX-r.left)/r.width*W;return Math.max(0,Math.min(n-1,Math.floor((x-L)/bw)))};
@@ -578,15 +678,33 @@ function drawEv(){
 
 /* ---------- RQ2 ---------- */
 function renderRQ2(){
-  const r=D.rq2.oos;const W=560,H=250,L=150;const lo=.54,hi=.57;const x=v=>L+(W-L-50)*(v-lo)/(hi-lo);
-  const col={"No signal":"#56688a","A native Arabic":"#3d8bff","M mix":"#2fd8c0","B translated":"#b78cff"};
-  let s=`<svg viewBox="0 0 ${W} ${H}">`;
-  [.54,.55,.56,.57].forEach(v=>{s+=`<line x1="${x(v)}" x2="${x(v)}" y1="10" y2="${H-26}" stroke="#14223d"/><text x="${x(v)}" y="${H-8}" fill="#56688a" font-size="10" font-family="JetBrains Mono" text-anchor="middle">${v.toFixed(2)}</text>`});
-  r.forEach((o,i)=>{const yy=20+i*52;s+=`<g data-tip="${esc(o.route)}: accuracy ${o.acc.toFixed(3)}${o.mcc!=null?", MCC "+o.mcc.toFixed(3):""}"><text x="${L-10}" y="${yy+16}" fill="#c9d6ee" font-size="12" text-anchor="end">${esc(o.route)}</text><rect class="gx" style="animation-delay:${i*160}ms" x="${x(lo)}" y="${yy+4}" width="${x(o.acc)-x(lo)}" height="18" rx="4" fill="${col[o.route]}"/><text x="${x(o.acc)+6}" y="${yy+17}" fill="#e7eefa" font-size="11" font-family="JetBrains Mono">${o.acc.toFixed(3)}</text></g>`});
-  s+=`<line x1="${x(.562)}" x2="${x(.562)}" y1="10" y2="${H-26}" stroke="#ffc14d" stroke-dasharray="5 4"/><text x="${x(.562)-4}" y="12" fill="#ffc14d" font-size="10" text-anchor="end" font-family="JetBrains Mono">no-signal 0.562</text></svg>`;
+  const S=D.sentSummary||[],g=(r,k)=>S.find(x=>x.r===r&&x.g===k);const R=[["A","Route A · native Arabic","#3d8bff"],["B","Route B · translated + FinBERT","#b78cff"],["M","Route M · mean of A and B","#2fd8c0"]];
+  const rows=R.map(([r,lab,col])=>{const p=g(r,"positive"),n=g(r,"negative");return p&&n?{r,lab,col,pre:p.pre-n.pre,d0:p.d0-n.d0,post:p.post-n.post,tot:p.tot-n.tot}:null}).filter(Boolean);
+  const mx=Math.max(...rows.map(o=>Math.abs(o.tot)),.01),best=Math.max(...rows.map(o=>o.tot));
+  const seg=(v,c,t)=>v>0?`<i title="${t}" style="display:block;height:100%;width:${(100*v/mx/1.25).toFixed(1)}%;background:${c}"></i>`:"";
+  let s=`<div style="display:grid;gap:16px;margin-top:6px">`+rows.map((o,i)=>`<div data-tip="${esc(o.lab)}: ${sgn(o.tot,2)} pp = before ${sgn(o.pre,2)} + day 0 ${sgn(o.d0,2)} + after ${sgn(o.post,2)}">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span style="font-size:13px;color:#c9d6ee">${esc(o.lab)}</span><b class="mono" style="font-size:16px;color:${o.tot===best?"#34d399":"#e7eefa"}">${sgn(o.tot,2)} pp</b></div>
+    <div style="height:16px;border-radius:5px;background:#0f1b31;margin-top:6px;overflow:hidden"><div class="gx" style="height:100%;width:${(100*Math.max(o.tot,0)/mx/1.25).toFixed(1)}%;background:${o.col};border-radius:5px;opacity:${o.tot===best?1:.8};animation-delay:${i*160}ms"></div></div>
+    <div style="display:flex;height:6px;margin-top:4px;border-radius:3px;overflow:hidden">${seg(o.pre,"#56688a","before")}${seg(o.d0,"#ffc14d","day 0")}${seg(o.post,"#8396b8","after")}</div>
+    <div class="mono" style="font-size:11px;color:#8396b8;margin-top:4px">before ${sgn(o.pre,2)} · <span style="color:#ffc14d">day 0 ${sgn(o.d0,2)}</span> · after ${sgn(o.post,2)}</div></div>`).join("")+`</div>`;
   $("#oosChart").innerHTML=s;
-  $("#rq2txt").textContent="Uncorrected in-sample regressions suggest an association (5 of 9 at 5% before correction, only 1 of 9 after a Holm correction), and a walk-forward model trained only on the past cannot use them: no route beats the no-signal baseline in any window, and paired tests find no difference between the routes (all p > 0.13). The cleanest remaining test of the language question is the comparison against hand-labelled headlines.";
+  $("#rq2txt").textContent=tok("Uncorrected in-sample regressions suggest an association (⟦nRaw⟧ of ⟦nTests⟧ at 5% before correction, only ⟦nHolm⟧ of ⟦nTests⟧ after a Holm correction), and in a walk-forward test trained only on the past ⟦oosVerdict⟧, and ⟦dmVerdict⟧. The cleanest remaining test of the language question is the comparison against hand-labelled headlines.");
 }
+
+
+function renderGapTab(){const S=D.sentSummary;if(!S||!$("#gapTab"))return;const f=(v,t)=>sgn(v,2)+(t!=null?` <span class="note">(${sgn(t,1)})</span>`:"");
+  let h="<tr><th>Route</th><th>News</th><th>n</th><th>Days −5 to −1</th><th>Day 0</th><th>Days 1 to 21</th><th>Total</th></tr>";
+  for(const r of "ABM"){const p=S.find(x=>x.r===r&&x.g==="positive"),n=S.find(x=>x.r===r&&x.g==="negative");
+    for(const x of [p,n])h+=`<tr><td>${r}</td><td style="color:${x.g==="positive"?"#34d399":"#ff6b7a"}">${x.g}</td><td>${x.n.toLocaleString()}</td><td>${f(x.pre,x.tpre)}</td><td>${f(x.d0,x.td0)}</td><td>${f(x.post,x.tpost)}</td><td>${sgn(x.tot,2)}</td></tr>`;
+    h+=`<tr style="font-weight:700"><td>${r}</td><td>gap</td><td></td><td>${sgn(p.pre-n.pre,2)}</td><td>${sgn(p.d0-n.d0,2)}</td><td>${sgn(p.post-n.post,2)}</td><td>${sgn(p.tot-n.tot,2)}</td></tr>`}
+  $("#gapTab").innerHTML=h}
+function renderOosTab(){const O=D.oosAll;if(!O||!$("#oosTab"))return;
+  $("#oosTab").innerHTML="<tr><th>Window</th><th>Route A</th><th>Route B</th><th>Route M (mean)</th><th>Guessing the common direction</th><th>Best MCC</th></tr>"+O.map(o=>`<tr><td>${o.w}</td><td>${o.A.toFixed(3)}</td><td>${o.B.toFixed(3)}</td><td>${o.M.toFixed(3)}</td><td><b>${o.none.toFixed(3)}</b></td><td>${o.mcc.toFixed(3)}</td></tr>`).join("")}
+function renderJudges(){renderGapTab();renderOosTab();const o=D.rq2.oos;const acc=k=>{const x=o.find(r=>r.route.startsWith(k));return x?x:{acc:NaN,mcc:null}};
+  const gap=r=>{const S=D.sent||[];const p=S.filter(x=>x.r===r&&x.g==="positive"),n=S.filter(x=>x.r===r&&x.g==="negative");if(!p.length)return NaN;const P=p.reduce((a,x)=>x.d>a.d?x:a),N=n.reduce((a,x)=>x.d>a.d?x:a);return P.c-N.c};
+  const neu={A:ST().neuA||"86.5%",B:ST().neuB||"55.9%",M:"–"};const rows=[["A","A native Arabic","route A · native Arabic"],["B","B translated","route B · translated + FinBERT"],["M","M mix","route M · mean of A and B"]];
+  const g=rows.map(r=>gap(r[0]));const best=Math.max(...g);
+  const ns=(o.find(r=>r.route.startsWith("No"))||{}).acc;$("#judgeTab").innerHTML="<tr><th>Route</th><th>Direction accuracy, days 3–5, out of sample (guessing the common direction: "+(ns!=null?ns.toFixed(3):"–")+")</th><th>MCC</th><th>Labelled neutral</th><th>Separation of positive vs negative news</th></tr>"+rows.map((r,i)=>{const a=acc(r[1]);return `<tr><td>${esc(r[2])}</td><td>${a.acc.toFixed(3)} · not above baseline</td><td>${a.mcc!=null?a.mcc.toFixed(3):"–"}</td><td>${neu[r[0]]}</td><td><b style="color:${g[i]===best?"var(--good)":"var(--fg)"}">${isNaN(g[i])?"–":sgn(g[i],2)+" pp"}</b></td></tr>`}).join("")}
 
 /* ---------- strategy ---------- */
 let stAnim=true;
@@ -614,7 +732,7 @@ function renderStrategy(){
 /* ---------- how to make money ---------- */
 let mH="h2";
 function renderMoney(){
-  const dl=D.delay;if(!dl)return;const cols={A:"#3d8bff",B:"#b78cff",M:"#2fd8c0"};const nm={A:"A · native",B:"B · translated",M:"M · mix"};
+  const dl=D.delay;if(!dl)return;$("#mDay").max=dl.days.length-1;if(+$("#mDay").value>dl.days.length-1)$("#mDay").value=dl.days.indexOf(0);const cols={A:"#3d8bff",B:"#b78cff",M:"#2fd8c0"};const nm={A:"A · native",B:"B · translated",M:"M · mean"};
   const draw=()=>{const k=+$("#mDay").value,day=dl.days[k],c=+$("#mCost").value/100;
     $("#mDayV").textContent="day "+(day>0?"+":"")+day;$("#mCostV").textContent=c.toFixed(2)+"%";
     $("#mCards").innerHTML=["A","B","M"].map(r=>{const g=dl[mH][r][k],net=g-c;return `<div class="card kpi noanim" style="border-top:3px solid ${cols[r]}"><div class="l">route ${nm[r]} · enter day ${day>0?"+":""}${day}${day<0?" (hypothetical)":""}</div><div class="v" style="color:${net>=0?"var(--good)":"var(--bad)"}">${sgn(net,2)}%</div><div class="s">per trade after costs · gross ${sgn(g,2)}%</div></div>`}).join("");
@@ -628,6 +746,68 @@ function renderMoney(){
     dl.days.forEach((d0,i)=>s+=`<text x="${L+(i+.5)*bw}" y="${H-B+16}" fill="#56688a" font-size="10" text-anchor="middle" font-family="JetBrains Mono">${d0}</text>`);
     s+=`<text x="${L}" y="${H-6}" fill="#56688a" font-size="10" font-family="JetBrains Mono">entry at close of trading day (0 = news day) → gross return per trade</text></svg>`;$("#mChart").innerHTML=s};
   $("#mDay").oninput=draw;$("#mCost").oninput=draw;$("#mHold").onclick=e=>{const b=e.target.closest("button");if(!b)return;mH=b.dataset.h;$$("#mHold button").forEach(x=>x.classList.toggle("on",x===b));draw()};draw();
+}
+
+
+
+/* ---------- tone split (dynamic) ---------- */
+let TS={r:"B",v:"v"};
+function tsData(r,g){return (D.sent||[]).filter(x=>x.r===r&&x.g===g).sort((a,b)=>a.d-b.d)}
+function drawTone(){
+  if(!D.sent||!D.sent.length)return;const r=TS.r,cv=TS.v==="c";const P=tsData(r,"positive"),N=tsData(r,"negative"),U=tsData(r,"neutral");
+  const W=900,H=300,L=50,R=16,T=14,B=36,days=P.map(x=>x.d),n=days.length,bw=(W-L-R)/n;
+  const vals=cv?[...P,...N,...U].map(x=>x.c):[...P,...N].map(x=>x.v);const lo=Math.min(-.2,...vals)*1.1,hi=Math.max(.2,...vals)*1.1;const Y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));const X=i=>L+(i+.5)*bw;
+  let s=`<svg viewBox="0 0 ${W} ${H}">`;const step=(hi-lo)>1.2?.5:.1;for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#14223d"/><text x="${L-6}" y="${Y(v)+3}" fill="#56688a" font-size="10" text-anchor="end" font-family="JetBrains Mono">${v.toFixed(1)}</text>`}
+  const i0=days.indexOf(0);s+=`<rect x="${L+i0*bw}" y="${T}" width="${bw}" height="${H-T-B}" fill="none" stroke="#ffc14d" stroke-dasharray="4 4"/><line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#2b3f66"/>`;
+  if(!cv){[[P,"#34d399",-.22],[N,"#ff6b7a",.22]].forEach(([S,c,o])=>S.forEach((x,i)=>{s+=`<rect x="${X(i)+o*bw-bw*.2}" y="${Math.min(Y(x.v),Y(0))}" width="${bw*.4}" height="${Math.max(1,Math.abs(Y(x.v)-Y(0)))}" rx="2" fill="${c}" data-tip="${x.g} news, day ${x.d}: ${sgn(x.v,3)} pp (n ${x.n.toLocaleString()})"/>`}))}
+  else{[[U,"#8396b8","5 4"],[N,"#ff6b7a",""],[P,"#34d399",""]].forEach(([S,c,da])=>{s+=`<polyline fill="none" stroke="${c}" stroke-width="2.5" ${da?`stroke-dasharray="${da}"`:""} points="${S.map((x,i)=>X(i)+","+Y(x.c)).join(" ")}"/>`;S.forEach((x,i)=>s+=`<circle cx="${X(i)}" cy="${Y(x.c)}" r="5" fill="transparent" data-tip="${x.g} news, running sum to day ${x.d}: ${sgn(x.c,2)} pp"/>`)})}
+  days.forEach((d0,i)=>{if(d0%5===0||d0===-5)s+=`<text x="${X(i)}" y="${H-B+15}" fill="#56688a" font-size="10" text-anchor="middle" font-family="JetBrains Mono">${d0}</text>`});
+  s+=`<text x="${L}" y="${H-5}" fill="#56688a" font-size="10" font-family="JetBrains Mono">trading day relative to the news day · ${cv?"running sum":"mean per day"} (pp)</text></svg>`;$("#tsChart").innerHTML=s;
+  const sum=(S,a,b)=>S.filter(x=>x.d>=a&&x.d<=b).reduce((t,x)=>t+x.v,0);
+  $("#tsKpi").innerHTML=[["run-up days −5 to −1",`${sgn(sum(P,-5,-1),2)} / ${sgn(sum(N,-5,-1),2)} pp`,"positive / negative: both rise"],["news day",`${sgn(sum(P,0,0),2)} / ${sgn(sum(N,0,0),2)} pp`,"positive / negative"],["gap at day 21",`${sgn(P[P.length-1].c-N[N.length-1].c,2)} pp`,"positive minus negative, running sum"]].map(k=>`<div class="kpi"><div class="v">${k[1]}</div><div class="l">${k[0]}</div><div class="s">${k[2]}</div></div>`).join("");
+  // gap chart
+  const cols={A:"#3d8bff",B:"#b78cff",M:"#2fd8c0"};const G={};["A","B","M"].forEach(q=>{const p=tsData(q,"positive"),m=tsData(q,"negative");G[q]=p.map((x,i)=>({d:x.d,g:x.c-m[i].c}))});
+  const gv=[].concat(...Object.values(G).map(a=>a.map(x=>x.g)));const glo=Math.min(-.3,...gv)*1.1,ghi=Math.max(...gv)*1.1,H2=260;const Y2=v=>T+(H2-T-B)*(1-(v-glo)/(ghi-glo));
+  let g=`<svg viewBox="0 0 ${W} ${H2}">`;for(let v=Math.ceil(glo/.2)*.2;v<=ghi;v+=.2)g+=`<line x1="${L}" x2="${W-R}" y1="${Y2(v)}" y2="${Y2(v)}" stroke="#14223d"/><text x="${L-6}" y="${Y2(v)+3}" fill="#56688a" font-size="10" text-anchor="end" font-family="JetBrains Mono">${v.toFixed(1)}</text>`;
+  g+=`<line x1="${L}" x2="${W-R}" y1="${Y2(0)}" y2="${Y2(0)}" stroke="#2b3f66"/><line x1="${X(i0)}" x2="${X(i0)}" y1="${T}" y2="${H2-B}" stroke="#ffc14d" stroke-dasharray="4 4"/>`;
+  ["A","B","M"].forEach(q=>{g+=`<polyline fill="none" stroke="${cols[q]}" stroke-width="${q===TS.r?3.5:2}" points="${G[q].map((x,i)=>X(i)+","+Y2(x.g)).join(" ")}"/>`;G[q].forEach((x,i)=>g+=`<circle cx="${X(i)}" cy="${Y2(x.g)}" r="5" fill="transparent" data-tip="route ${q}, day ${x.d}: gap ${sgn(x.g,2)} pp"/>`)});
+  days.forEach((d0,i)=>{if(d0%5===0||d0===-5)g+=`<text x="${X(i)}" y="${H2-B+15}" fill="#56688a" font-size="10" text-anchor="middle" font-family="JetBrains Mono">${d0}</text>`});$("#gapChart").innerHTML=g+"</svg>";
+  if(D.rev)$("#revNote").textContent="The other direction: the return before the news does not predict its tone (correlation "+D.rev.map(x=>x.route+" "+(+x.corr).toFixed(3)).join(", ")+").";
+}
+$("#tsRoute").onclick=e=>{const b=e.target.closest("button");if(!b)return;TS.r=b.dataset.r;$$("#tsRoute button").forEach(x=>x.classList.toggle("on",x===b));drawTone()};
+$("#tsView").onclick=e=>{const b=e.target.closest("button");if(!b)return;TS.v=b.dataset.v;$$("#tsView button").forEach(x=>x.classList.toggle("on",x===b));drawTone()};
+
+/* ---------- LLM router ---------- */
+let RT=null,rtAbort=null;
+const PROMPT_R=(h)=>`You are a ROUTER in a thesis on Egyptian stock news. Two sentiment models read the same company headline:
+- Route A: CAMeLBERT-DA, an Arabic model trained on dialectal social-media Arabic. It tends to call formal financial news "neutral".
+- Route B: the headline is machine-translated to English (opus-mt), then scored by FinBERT, a financial English model. Translation errors can flip meaning.
+Task: decide which route's label better reflects the likely effect of this news on the company's share price, and give the final label.
+Arabic headline and first sentence: ${h.ar}
+Machine translation used by route B: ${h.en}
+Route A label: ${h.a}
+Route B label: ${h.b}
+Answer as JSON only: {"pick":"A" or "B","label":"positive" or "neutral" or "negative","why":"one short sentence in English"}`;
+async function runRouter(){
+  if(!AI){$("#rtStat").textContent="Connect a Claude API key above to run the router.";return}
+  if(!RT){try{RT=await fetch("router.json").then(r=>r.json())}catch(e){$("#rtStat").textContent="The router's headline sample is not part of the public version yet.";return}}
+  const n=+$("#rtN").value,dis=$("#rtDis").checked;let pool=RT.filter(h=>!dis||h.a!==h.b);
+  pool=pool.map(h=>[Math.random(),h]).sort((x,y)=>x[0]-y[0]).slice(0,n).map(x=>x[1]);
+  rtAbort=new AbortController();$("#rtGo").hidden=true;$("#rtStop").hidden=false;$("#rtCard").hidden=false;
+  const rows=[];const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const lc=l=>`<b style="color:${labCol(l)}">${esc(l)}</b>`;
+  const draw=()=>{
+    $("#rtTab").innerHTML="<tr><th>Headline</th><th>Route A</th><th>Route B</th><th>Router picks</th><th>Final</th><th>Why</th></tr>"+rows.map(r=>`<tr><td class="ar" style="max-width:340px">${esc(r.h.ar.slice(0,140))}…</td><td>${lc(r.h.a)}</td><td>${lc(r.h.b)}</td><td><b>${esc(r.pick)}</b></td><td>${lc(r.label)}</td><td style="color:var(--mute);max-width:280px">${esc(r.why)}</td></tr>`).join("");
+    const k=rows.length,pa=rows.filter(r=>r.pick==="A").length,lab=["positive","neutral","negative"].map(l=>`${l} ${rows.filter(r=>r.label===l).length}`).join(" · ");
+    $("#rtKpi").innerHTML=k?`<div class="card kpi noanim"><div class="l">router trusted route A</div><div class="v">${pa} / ${k}</div><div class="s">native Arabic model</div></div><div class="card kpi noanim"><div class="l">router trusted route B</div><div class="v">${k-pa} / ${k}</div><div class="s">translated + FinBERT</div></div><div class="card kpi noanim"><div class="l">final labels</div><div class="v" style="font-size:18px">${lab}</div><div class="s">after routing</div></div>`:""};
+  for(let i=0;i<pool.length;i++){
+    if(rtAbort.signal.aborted)break;$("#rtStat").textContent=`Routing headline ${i+1} of ${pool.length}…`;
+    try{const o=await AI.json(PROMPT_R(pool[i]),{modelTier:"quick",signal:rtAbort.signal});
+      const pick=String(o.pick||"").toUpperCase()==="A"?"A":"B";const label=["positive","neutral","negative"].includes(String(o.label).toLowerCase())?String(o.label).toLowerCase():(pick==="A"?pool[i].a:pool[i].b);
+      rows.push({h:pool[i],pick,label,why:o.why||""});draw();
+    }catch(e){if(e&&e.code==="rate_limited"){$("#rtStat").textContent="Rate limit reached; try again in a minute.";break} if(rtAbort.signal.aborted)break}
+  }
+  $("#rtGo").hidden=false;$("#rtStop").hidden=true;if(!rtAbort.signal.aborted&&!/Rate/.test($("#rtStat").textContent))$("#rtStat").textContent=`Done: ${rows.length} headlines routed.`;
 }
 
 /* ---------- pipeline ---------- */
@@ -809,7 +989,7 @@ function mkTools(agent){
     wrap("headline_stats","Counts over all 16,039 headlines, grouped by topic, year or ticker, optionally filtered by ticker or topic.",{type:"object",properties:{by:{type:"string",enum:["topic","year","ticker"]},ticker:{type:"string"},topic:{type:"string"}},required:["by"]},async({by,ticker,topic})=>{await ensureHeadlines();const c={};AGG.forEach(h=>{if(ticker&&h.tk!==ticker.toUpperCase())return;if(topic&&h.tp!==topic)return;const k=by==="topic"?h.tp:by==="year"?h.dt.slice(0,4):h.tk;c[k]=(c[k]||0)+h.n});return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,30)}),
   ];
 }
-const CONTEXT=`Thesis: "Does Language Matter? Arabic vs Translation-Based Sentiment and EGX Stock Returns" (bachelor thesis, GIU Berlin, supervisor Prof. Dr. Martin Walther). Route A = native Arabic CAMeLBERT sentiment; Route B = opus-mt-ar-en then FinBERT; M = mix. Event study: market model on equal-weighted sample index (EGX30 unavailable), estimation -250..-30, matched no-news days of the same stock, two-way clustered SE, ±25% AR cap. RQ1: news matter? RQ2: sentiment matters and which route? RQ3: strategy after 0.6% round-trip cost. Hand labels (~800) not done yet; EGX close time, cost and model names still to be verified.`;
+const CONTEXT=`Thesis: "Does Language Matter? Arabic vs Translation-Based Sentiment and EGX Stock Returns" (bachelor thesis, GIU Berlin, supervisor Prof. Dr. Martin Walther). Route A = native Arabic CAMeLBERT sentiment; Route B = opus-mt-ar-en then FinBERT; M = mean of the standardised A and B scores. Event study: market model on equal-weighted sample index (EGX30 unavailable), estimation -250..-30, matched no-news days of the same stock, two-way clustered SE, ±25% AR cap. RQ1: news matter? RQ2: sentiment matters and which route? RQ3: strategy after 0.6% round-trip cost. Hand labels (~800) not done yet; EGX close time, cost and model names still to be verified.`;
 $("#cGo").onclick=async()=>{
   if(!AI)return;const q=$("#cq").value.trim();if(!q)return;
   abortC=new AbortController();$("#cGo").disabled=true;$("#cStop").disabled=false;calls=0;$("#cCalls").textContent="0 tool calls";const lg=$("#clog");lg.dataset.init="";lg.innerHTML="";setBusy(true);
@@ -844,16 +1024,16 @@ $("#palBtn").onclick=openPal;
 const TOUR=[
  ["overview","The question","Same Arabic headline, two ways to read it: natively (route A) or translated into English for FinBERT (route B). Three gated research questions; each only matters if the one before holds."],
  ["overview","Three gates, honest answers","RQ1: news days differ, but most of the move comes before the news. RQ2: null, no out-of-sample skill. RQ3: null after costs."],
- ["events","RQ1: the shape of a news day","Day 0 is +0.31 pp above matched days with a volume spike. But look left of the yellow line: a run-up of +0.80 pp before the news, then a −1.10 pp reversal."],
+ ["events","RQ1: the shape of a news day","Day 0 is +0.31 pp above matched days with a volume spike. But look left of the yellow line: a run-up of ⟦runup⟧ before the news, then a ⟦reversal⟧ reversal."],
  ["events","News follows price","The attention table shows the pre-news gap is largest for price-commentary articles, which are written after a move. Agencies often report what already happened."],
  ["rq2","RQ2: the route race","All three routes sit under the no-signal baseline out of sample, with MCC below zero. Uncorrected in-sample significance does not survive: RQ2 is a null."],
- ["strategy","RQ3: costs kill the edge","Best gross edge ≈ +0.12% per trade. Drag the cost: nothing breaks even above about 0.12% round trip, far below the 0.6% assumed."],
+ ["strategy","RQ3: costs kill the edge","Best gross edge ≈ ⟦bestGross⟧ per trade. Drag the cost: nothing breaks even above about ⟦bestGrossAbs⟧ round trip, far below the 0.6% assumed."],
  ["news","The raw material","16,039 Mubasher headlines, topic-tagged with the thesis rules. The chart covers all of them; the list shows the labelling sample."],
  ["live","Agents reproduce the question live","One agent reads Arabic, one translates, one scores the English only. A batch computes agreement and Cohen’s κ on the spot."],
  ["council","A research council","A data analyst queries the real results through tools, a referee attacks them, an advisor writes the answer. Every number is traceable in the tool log."],
  ["pipeline","Reproducible","Nine scripts from raw headline to verdict, with a demo mode that plants effects and checks they are recovered. Next: hand labels, missing tickers, cost check."]];
 let tI=0;
-function tour(i){tI=Math.max(0,Math.min(TOUR.length-1,i));const [v,h,p]=TOUR[tI];location.hash=v;$("#tour").hidden=false;$("#tourN").textContent=`${tI+1} / ${TOUR.length}`;$("#tourH").textContent=h;$("#tourP").textContent=p;$("#tourNext").textContent=tI===TOUR.length-1?"Finish":"Next →";if(v==="events"){ev.sel=tI===2?[-5,-1]:[0,0];if(D)drawEv()}if(v==="strategy"&&D){$("#cost").value=60;$("#cost").oninput()}}
+function tour(i){tI=Math.max(0,Math.min(TOUR.length-1,i));const [v,h,p]=TOUR[tI];location.hash=v;$("#tour").hidden=false;$("#tourN").textContent=`${tI+1} / ${TOUR.length}`;$("#tourH").textContent=h;$("#tourP").textContent=tok(p);$("#tourNext").textContent=tI===TOUR.length-1?"Finish":"Next →";if(v==="events"){ev.sel=tI===2?[-5,-1]:[0,0];if(D)drawEv()}if(v==="strategy"&&D){$("#cost").value=60;$("#cost").oninput()}}
 $("#tourBtn").onclick=()=>tour(0);$("#tourX").onclick=()=>$("#tour").hidden=true;$("#tourPrev").onclick=()=>tour(tI-1);
 $("#tourNext").onclick=()=>{if(tI===TOUR.length-1){$("#tour").hidden=true}else tour(tI+1)};
 document.addEventListener("keydown",e=>{if($("#tour").hidden||e.target.matches("input,textarea,select"))return;if(e.key==="ArrowRight"){tour(tI+1);e.stopImmediatePropagation()}if(e.key==="ArrowLeft"){tour(tI-1)}if(e.key==="Escape")$("#tour").hidden=true},true);
@@ -894,7 +1074,7 @@ let stI=0;function streamTick(){if(!H||!H.length)return;const h=H[(stI*733+29)%H
 setInterval(streamTick,900);
 /* boot sequence */
 async function boot(){const b=$("#boot"),L=$("#bootLog");let skip=false;b.onclick=()=>{skip=true};
-  const lines=[["mount  mubasher/headlines_clean.csv","16,039 rows"],["index  105 EGX100 tickers · 97 priced","ok"],["panel  market model −250…−30 · 11,460 matched events","ok"],["route A  CAMeL-Lab/bert-base-arabic-camelbert-da-sentiment","ready"],["route B  Helsinki-NLP/opus-mt-ar-en → ProsusAI/finbert","ready"],["agents  analyst · referee · advisor","standby"],["verdict  RQ1 ✓   RQ2 ✗   RQ3 ✗",""]];
+  const lines=[["mount  mubasher/headlines_clean.csv","16,039 rows"],["index  105 EGX100 tickers · 97 priced","ok"],["panel  market model −250…−30 · "+(D?ST().matched:"11,460")+" matched events","ok"],["route A  CAMeL-Lab/bert-base-arabic-camelbert-da-sentiment","ready"],["route B  Helsinki-NLP/opus-mt-ar-en → ProsusAI/finbert","ready"],["agents  analyst · referee · advisor","standby"],["verdict  RQ1 ✓   RQ2 ✗   RQ3 ✗",""]];
   if(!RM)for(const [a,c] of lines){if(skip)break;let row="> "+a;for(let i=0;i<=row.length;i+=3){if(skip)break;L.innerHTML=L.dataset.done||"";L.innerHTML+=esc(row.slice(0,i));await wait(8)}L.dataset.done=(L.dataset.done||"")+esc("> "+a)+(c?" <b>"+esc(c)+"</b>":"")+"\n";L.innerHTML=L.dataset.done;await wait(90)}
   $("#bootBig").classList.add("on");if(!skip&&!RM)await wait(1300);b.classList.add("gone");setTimeout(()=>b.remove(),800);
   if(!location.hash||location.hash==="#overview"){await wait(500);if(!userTouched)startFilm(0)}}
@@ -904,9 +1084,9 @@ const FILM=[
  {v:"overview",k:"Chapter 1 · The question",c:"One Arabic headline. Two ways to read it. Natively, or through translation. Does the language change what the market hears?",d:9000,act:[[2500,()=>scrollTo({top:0,behavior:"smooth"})]]},
  {v:"overview",k:"Chapter 2 · The gates",c:"Three gated questions. News days differ, mostly before the news. Sentiment: a null out of sample. No strategy survives costs.",d:10000,act:[[600,()=>$("#gates").scrollIntoView({behavior:"smooth",block:"center"})],[3600,()=>$('#splitSeg button[data-d="topic"]').click()],[6200,()=>$('#splitSeg button[data-d="liquidity"]').click()]]},
  {v:"events",k:"Chapter 3 · RQ1 · The news day",c:"Day zero: +0.31 pp above matched days, and volume spikes about 24%.",d:8000,act:[[2600,()=>{ev.sel=[0,0];ev.anim=false;drawEv()}]]},
- {v:"events",k:"Chapter 4 · The twist",c:"But the move starts before the news: +0.80 pp of run-up, then a −1.10 pp reversal. News often follows price.",d:10000,act:[[400,()=>{ev.sel=[-5,-1];ev.anim=false;drawEv()}],[4600,()=>{ev.sel=[1,21];ev.anim=false;drawEv()}],[8000,()=>$("#attTab").scrollIntoView({behavior:"smooth",block:"center"})]]},
+ {v:"events",k:"Chapter 4 · The twist",c:"But the move starts before the news: ⟦runup⟧ of run-up, then a ⟦reversal⟧ reversal. News often follows price.",d:10000,act:[[400,()=>{ev.sel=[-5,-1];ev.anim=false;drawEv()}],[4600,()=>{ev.sel=[1,21];ev.anim=false;drawEv()}],[8000,()=>$("#attTab").scrollIntoView({behavior:"smooth",block:"center"})]]},
  {v:"rq2",k:"Chapter 5 · RQ2 · The route race",c:"Native, translated, mixed. Out of sample, none beats a coin weighted to the common direction.",d:9000},
- {v:"strategy",k:"Chapter 6 · RQ3 · Costs",c:"Best gross edge: about +0.12% per trade. Watch the cost fall. Only below 0.12% does anything break even.",d:10000,act:[[800,()=>sweepCost(100,12,4200)],[6800,()=>sweepCost(12,60,1800)]]},
+ {v:"strategy",k:"Chapter 6 · RQ3 · Costs",c:"Best gross edge: about ⟦bestGross⟧ per trade. Watch the cost fall. Only below 0.12% does anything break even.",d:10000,act:[[800,()=>sweepCost(100,12,4200)],[6800,()=>sweepCost(12,60,1800)]]},
  {v:"news",k:"Chapter 7 · The raw material",c:"16,039 Arabic headlines from Mubasher, tagged by topic and mapped to a trading day. Below: the 300-headline labelling sample.",d:9000,act:[[1200,()=>typeInto($("#q"),"أرباح",()=>{nf.q="أرباح";renderNews()})],[5200,()=>{$("#q").value="";nf.q="";renderNews()}]]},
  {v:"pipeline",k:"Chapter 8 · Reproducible",c:"Nine scripts from headline to verdict. Next: hand labels, the missing tickers, a real cost check.",d:9000}];
 let fI=0,fTimers=[],fPlaying=false,fStart=0,fRAF=0;
@@ -918,7 +1098,7 @@ typeCap.n=0;
 function startFilm(i){userTouched=true;clearF();fI=(i+FILM.length)%FILM.length;const ch=FILM[fI];document.body.classList.add("film");$("#film").hidden=false;$("#tour").hidden=true;
   const fl=$("#flash");fl.classList.remove("go");void fl.offsetWidth;fl.classList.add("go");
   if(location.hash.slice(1)===ch.v){replay(ch.v);scrollTo({top:0,behavior:"smooth"})}else location.hash=ch.v;
-  $("#capK").textContent=ch.k;typeCap(ch.c);$("#fT").textContent=`${fI+1} / ${FILM.length}`;
+  $("#capK").textContent=ch.k;typeCap(tok(ch.c));$("#fT").textContent=`${fI+1} / ${FILM.length}`;
   $$("#chap button").forEach((b,j)=>{b.classList.toggle("done",j<fI);b.querySelector("i").style.width=j<fI?"100%":"0"});
   (ch.act||[]).forEach(([t,f])=>fTimers.push(setTimeout(f,t)));
   fPlaying=true;$("#fPlay").textContent="❚❚ Pause";fStart=performance.now();
@@ -936,6 +1116,8 @@ async function typeInto(el,txt,done){el.value="";el.focus({preventScroll:true});
 CMDS.unshift({t:"Play the film (autonomous)",k:"▶",run:()=>startFilm(0)});
 
 load();initAI();boot();
+
+$("#rtGo").onclick=runRouter;$("#rtStop").onclick=()=>rtAbort&&rtAbort.abort();
 </script>
 
 </body></html>
